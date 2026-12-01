@@ -631,12 +631,32 @@ function parseTelegramIntent(text: string, forceMode?: 'search' | 'post') {
   return { isPosting, skill, area, minWage, headcount };
 }
 
-function getMainReplyKeyboard() {
+function getMainReplyKeyboard(lang: SupportedLang = 'kn') {
+  if (lang === 'en') {
+    return {
+      keyboard: [
+        [{ text: '📱 Share Phone Number', request_contact: true }],
+        [{ text: '🔍 Find Jobs' }, { text: '📢 Post Job' }],
+        [{ text: '📋 All Jobs' }, { text: '🌐 Language' }],
+      ],
+      resize_keyboard: true,
+    };
+  }
+  if (lang === 'hi') {
+    return {
+      keyboard: [
+        [{ text: '📱 नंबर शेयर करें / Share Phone', request_contact: true }],
+        [{ text: '🔍 काम खोजें / Find Jobs' }, { text: '📢 काम पोस्ट करें / Post Job' }],
+        [{ text: '📋 सभी काम / All Jobs' }, { text: '🌐 भाषा / Language' }],
+      ],
+      resize_keyboard: true,
+    };
+  }
   return {
     keyboard: [
-      [{ text: '📱 Share Phone Number', request_contact: true }],
-      [{ text: '🔍 Find Jobs' }, { text: '📢 Post Job' }],
-      [{ text: '📋 All Jobs' }, { text: '🌐 Language' }],
+      [{ text: '📱 ಫೋನ್ ನಂಬರ್ ಹಂಚಿ / Share Phone', request_contact: true }],
+      [{ text: '🔍 ಕೆಲಸ ಹುಡುಕಿ / Find Jobs' }, { text: '📢 ಕೆಲಸ ಪೋಸ್ಟ್ / Post Job' }],
+      [{ text: '📋 ಎಲ್ಲಾ ಕೆಲಸ / All Jobs' }, { text: '🌐 ಭಾಷೆ / Language' }],
     ],
     resize_keyboard: true,
   };
@@ -646,8 +666,8 @@ function getLanguageInlineKeyboard() {
   return {
     inline_keyboard: [
       [
-        { text: 'ಕನ್ನಡ', callback_data: 'lang:kn' },
-        { text: 'हिंदी', callback_data: 'lang:hi' },
+        { text: 'ಕನ್ನಡ / Kannada', callback_data: 'lang:kn' },
+        { text: 'हिंदी / Hindi', callback_data: 'lang:hi' },
         { text: 'English', callback_data: 'lang:en' },
       ],
     ],
@@ -697,21 +717,21 @@ async function getUserPhoneByChatId(chatId: string): Promise<{ name: string; pho
 async function sendWelcome(token: string, chatId: string | number, lang: SupportedLang) {
   const msg =
     lang === 'kn'
-      ? '🙏 *KELSAಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ!*\n\nನೀವು ಟೈಪ್ ಮಾಡದೆ **ಧ್ವನಿ ಸಂದೇಶ (Voice Note)** ಕಳುಹಿಸಿ ಹತ್ತಿರದ ಕೆಲಸಗಳನ್ನು ಹುಡುಕಬಹುದು ಅಥವಾ ಕೆಲಸಗಾರರನ್ನು ನೇಮಿಸಬಹುದು.\n\nಉದಾ: *"ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಕೆಲಸ ಬೇಕು"*, *"ಪ್ಲಂಬರ್ 800 ರೂಪಾಯಿ"*\n\nಕೆಳಗಿನ **📱 Share Phone Number** ಒತ್ತಿ ನಿಮ್ಮ ಖಾತೆ ಲಿಂಕ್ ಮಾಡಿ:'
+      ? '🙏 *KELSAಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ!*\n\nನೀವು ಟೈಪ್ ಮಾಡದೆ **ಧ್ವನಿ ಸಂದೇಶ (Voice Note)** ಕಳುಹಿಸಿ ಹತ್ತಿರದ ಕೆಲಸಗಳನ್ನು ಹುಡುಕಬಹುದು ಅಥವಾ ಕೆಲಸಗಾರರನ್ನು ನೇಮಿಸಬಹುದು.\n\nಉದಾ: *"ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಕೆಲಸ ಬೇಕು"*, *"ಪ್ಲಂಬರ್ 800 ರೂಪಾಯಿ"*\n\nಕೆಳಗಿನ **📱 ಫೋನ್ ನಂಬರ್ ಹಂಚಿ / Share Phone** ಒತ್ತಿ ನಿಮ್ಮ ಖಾತೆ ಲಿಂಕ್ ಮಾಡಿ:'
       : lang === 'hi'
-      ? '🙏 *KELSAमित्र में आपका स्वागत है!*\n\nबिना टाइप किए **वॉइस नोट (Voice Note)** भेजकर अपने पास का काम खोजें या कामगार रखें।\n\nउदाहरण: *"इलेक्ट्रीशियन काम चाहिए"*, *"प्लंबर 800 रुपये"*\n\nनीचे **📱 Share Phone Number** दबाकर अपना नंबर जोड़ें:'
+      ? '🙏 *KELSAमित्र में आपका स्वागत है!*\n\nबिना टाइप किए **वॉइस नोट (Voice Note)** भेजकर अपने पास का काम खोजें या कामगार रखें।\n\nउदाहरण: *"इलेक्ट्रीशियन काम चाहिए"*, *"प्लंबर 800 रुपये"*\n\nनीचे **📱 नंबर शेयर करें / Share Phone** दबाकर अपना नंबर जोड़ें:'
       : '🙏 *Welcome to KELSA Mitra!*\n\nNo typing needed — just hold the mic and send a **Voice Note** in Kannada, Hindi, or English to find nearby shifts or post a job.\n\nTry saying: *"Electrician near Chickpet"*, *"Plumber above 800"*\n\nTap **📱 Share Phone Number** below to link your account in 1 tap:';
 
   await tgCall(token, 'sendMessage', {
     chat_id: chatId,
     text: msg,
     parse_mode: 'Markdown',
-    reply_markup: getMainReplyKeyboard(),
+    reply_markup: getMainReplyKeyboard(lang),
   });
 
   await tgCall(token, 'sendMessage', {
     chat_id: chatId,
-    text: 'Choose voice language / ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ / भाषा चुनें:',
+    text: 'ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ / Choose language / भाषा चुनें:',
     reply_markup: getLanguageInlineKeyboard(),
   });
 
@@ -778,18 +798,31 @@ async function handleSearchAndSendJobs(
       `🏢 ${job.employer}`,
     ].join('\n');
 
+    const inlineRow =
+      lang === 'kn'
+        ? [
+            { text: '✅ ಅರ್ಜಿ / Apply', callback_data: `apply:${job.id}` },
+            { text: '🔊 ಕೇಳಿ / Listen', callback_data: `listen:${job.id}` },
+            { text: '📞 ಕರೆ / Call', callback_data: `call:${job.id}` },
+          ]
+        : lang === 'hi'
+        ? [
+            { text: '✅ आवेदन / Apply', callback_data: `apply:${job.id}` },
+            { text: '🔊 सुनें / Listen', callback_data: `listen:${job.id}` },
+            { text: '📞 कॉल / Call', callback_data: `call:${job.id}` },
+          ]
+        : [
+            { text: '✅ Apply / Book', callback_data: `apply:${job.id}` },
+            { text: '🔊 Listen', callback_data: `listen:${job.id}` },
+            { text: '📞 Call Owner', callback_data: `call:${job.id}` },
+          ];
+
     await tgCall(token, 'sendMessage', {
       chat_id: chatId,
       text: card,
       parse_mode: 'Markdown',
       reply_markup: {
-        inline_keyboard: [
-          [
-            { text: '✅ Apply / Book', callback_data: `apply:${job.id}` },
-            { text: '🔊 Listen', callback_data: `listen:${job.id}` },
-            { text: '📞 Call Owner', callback_data: `call:${job.id}` },
-          ],
-        ],
+        inline_keyboard: [inlineRow],
       },
     });
   }
@@ -868,7 +901,19 @@ async function handleCreateJobFromTelegram(
     text: replyText,
     parse_mode: 'Markdown',
     reply_markup: {
-      inline_keyboard: [[{ text: '🔊 Listen Confirmation', callback_data: `listen:${createdId}` }]],
+      inline_keyboard: [
+        [
+          {
+            text:
+              lang === 'kn'
+                ? '🔊 ದೃಢೀಕರಣ ಕೇಳಿ / Listen'
+                : lang === 'hi'
+                ? '🔊 पुष्टि सुनें / Listen'
+                : '🔊 Listen Confirmation',
+            callback_data: `listen:${createdId}`,
+          },
+        ],
+      ],
     },
   });
 
@@ -944,7 +989,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             : nextLang === 'hi'
             ? '✅ हिंदी भाषा चुनी गई है! अब माइक दबाकर बोलें कि आपको कौन सा काम चाहिए।'
             : '✅ English selected! Hold the mic button and tell me what work you are looking for.';
-        await tgCall(token, 'sendMessage', { chat_id: chatId, text: confirmText });
+        await tgCall(token, 'sendMessage', {
+          chat_id: chatId,
+          text: confirmText,
+          reply_markup: getMainReplyKeyboard(nextLang),
+        });
         await tgSendVoiceReply(token, chatId, confirmText.replace('✅ ', ''), nextLang);
       } else if (data.startsWith('listen:')) {
         const jobId = data.slice(7);
@@ -959,9 +1008,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         const jobs = await fetchMergedJobs();
         const job = jobs.find((j) => j.id === jobId);
         if (job) {
+          const callMsg =
+            lang === 'kn'
+              ? `📞 *ಮಾಲೀಕರ ನೇರ ಸಂಪರ್ಕ / Direct Contact*\n🏢 ${job.employer} (${job.ownerName})\n📱 ${job.phone}\n📍 ${job.location}`
+              : lang === 'hi'
+              ? `📞 *मालिक का सीधा नंबर / Direct Contact*\n🏢 ${job.employer} (${job.ownerName})\n📱 ${job.phone}\n📍 ${job.location}`
+              : `📞 *Direct Owner Contact*\n🏢 ${job.employer} (${job.ownerName})\n📱 ${job.phone}\n📍 ${job.location}`;
           await tgCall(token, 'sendMessage', {
             chat_id: chatId,
-            text: `📞 *Direct Owner Contact*\n🏢 ${job.employer} (${job.ownerName})\n📱 ${job.phone}\n📍 ${job.location}`,
+            text: callMsg,
             parse_mode: 'Markdown',
           });
         }
@@ -1068,7 +1123,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         chat_id: chatId,
         text: linkedMsg,
         parse_mode: 'Markdown',
-        reply_markup: getMainReplyKeyboard(),
+        reply_markup: getMainReplyKeyboard(lang),
       });
       await tgSendVoiceReply(token, chatId, linkedMsg.replace(/\*/g, '').replace('✅ ', ''), lang);
       res.status(200).json({ ok: true });
@@ -1081,9 +1136,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       await tgCall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' });
       const stt = await transcribeTelegramAudioWithElevenLabs(token, String(voice.file_id));
       if (!stt || !stt.transcript) {
+        const retryMsg =
+          lang === 'kn'
+            ? '🎙️ ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೊಮ್ಮೆ ಮಾತನಾಡಿ ಅಥವಾ ಕೆಲಸದ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ (ಉದಾ: Electrician / ಎಲೆಕ್ಟ್ರಿಷಿಯನ್).'
+            : lang === 'hi'
+            ? '🎙️ आवाज़ साफ नहीं सुनाई दी। कृपया फिर से बोलें या काम का नाम लिखें (जैसे: Electrician, Plumber)।'
+            : '🎙️ Sorry, I could not hear that clearly. Please speak again or type what job you want (e.g. Electrician, Plumber).';
         await tgCall(token, 'sendMessage', {
           chat_id: chatId,
-          text: '🎙️ Sorry, I could not hear that clearly. Please speak again or type what job you want (e.g. Electrician, Plumber).',
+          text: retryMsg,
         });
         res.status(200).json({ ok: true });
         return;
@@ -1125,24 +1186,42 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return;
     }
 
-    if (text === '🌐 Language' || lower === '/language') {
+    if (
+      text.includes('Language') ||
+      text.includes('ಭಾಷೆ') ||
+      text.includes('भाषा') ||
+      lower === '/language'
+    ) {
       await tgCall(token, 'sendMessage', {
         chat_id: chatId,
-        text: 'Choose voice language / ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ / भाषा चुनें:',
+        text: 'ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ / Choose language / भाषा चुनें:',
         reply_markup: getLanguageInlineKeyboard(),
       });
       res.status(200).json({ ok: true });
       return;
     }
 
-    if (text === '🔍 Find Jobs' || text === '📋 All Jobs' || lower === '/jobs') {
+    if (
+      text.includes('Find Jobs') ||
+      text.includes('All Jobs') ||
+      text.includes('ಕೆಲಸ ಹುಡುಕಿ') ||
+      text.includes('ಎಲ್ಲಾ ಕೆಲಸ') ||
+      text.includes('काम खोजें') ||
+      text.includes('सभी काम') ||
+      lower === '/jobs'
+    ) {
       chatModeStore.set(chatId, 'search');
       await handleSearchAndSendJobs(token, chatId, '', lang);
       res.status(200).json({ ok: true });
       return;
     }
 
-    if (text === '📢 Post Job' || lower === '/post') {
+    if (
+      text.includes('Post Job') ||
+      text.includes('ಕೆಲಸ ಪೋಸ್ಟ್') ||
+      text.includes('काम पोस्ट करें') ||
+      lower === '/post'
+    ) {
       chatModeStore.set(chatId, 'post');
       const prompt =
         lang === 'kn'

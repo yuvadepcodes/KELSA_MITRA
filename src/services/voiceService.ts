@@ -494,6 +494,44 @@ export function extractSpokenPhoneDigits(text: string): string {
   return tokens.replace(/\D/g, '').slice(-10);
 }
 
+const VOICE_BENGALURU_AREAS: Array<{ name: string; aliases: string[] }> = [
+  { name: 'Chickpet', aliases: ['chickpet', 'chickpete', 'chikpet', 'chikpete', 'cikpet', 'chikkapete', 'ಚಿಕ್ಕಪೇಟ', 'ಚಿಕ್‌ಪೇಟ', 'ಚಿಕ್ಕಪೇಟೆ', 'चिकपेट', 'चिकपेटे'] },
+  { name: 'Majestic', aliases: ['majestic', 'mejestic', 'mejastik', 'kempegowda', 'ಮೆಜೆಸ್ಟಿಕ್', 'मेजेस्टिक'] },
+  { name: 'KR Market', aliases: ['kr market', 'k r market', 'k.r. market', 'k.r market', 'k.r', 'city market', 'ಕೆ.ಆರ್', 'ಮಾರುಕಟ್ಟೆ', 'के.आर'] },
+  { name: 'Yeshwanthpur', aliases: ['yeshwanthpur', 'yashwanthpur', 'yeshwantpur', 'yashwantpur', 'yeswantpur', 'yaswantpur', 'apmc', 'ಯಶವಂತಪುರ', 'यशवंतपुर', 'ಎಪಿಎಂಸಿ'] },
+  { name: 'Peenya', aliases: ['peenya', 'pinya', 'penya', 'ಪೀಣ್ಯ', 'पीण्या', 'industrial', 'ಕೈಗಾರಿಕಾ'] },
+  { name: 'Jayanagar', aliases: ['jayanagar', 'jayanagara', 'jaynagar', 'ಜಯನಗರ', 'जयनगर'] },
+  { name: 'Indiranagar', aliases: ['indiranagar', 'indranagar', 'indira nagar', 'ಇಂದಿರಾನಗರ', 'इंदिरानगर'] },
+  { name: 'Koramangala', aliases: ['koramangala', 'kormangala', 'koramangla', 'ಕೋರಮಂಗಲ', 'कोरमंगला'] },
+  { name: 'Malleshwaram', aliases: ['malleshwaram', 'malleswaram', 'malleshwara', 'ಮಲ್ಲೇಶ್ವರಂ', 'मल्लेश्वरम'] },
+  { name: 'Whitefield', aliases: ['whitefield', 'white field', 'ವೈಟ್‌ಫೀಲ್ಡ್', 'व्हाइटफील्ड'] },
+  { name: 'BTM Layout', aliases: ['btm layout', 'btm', 'ಬಿಟಿಎಂ'] },
+  { name: 'Marathahalli', aliases: ['marathahalli', 'marathalli', 'ಮಾರತಹಳ್ಳಿ', 'मराठाहल्ली'] },
+  { name: 'Hebbal', aliases: ['hebbal', 'hebbala', 'ಹೆಬ್ಬಾಳ', 'हेब्बल'] },
+  { name: 'Rajajinagar', aliases: ['rajajinagar', 'rajaji nagar', 'ರಾಜಾಜಿನಗರ', 'राजाजीनगर'] },
+  { name: 'Vijayanagar', aliases: ['vijayanagar', 'vijaynagar', 'ವಿಜಯನಗರ', 'विजयनगर'] },
+  { name: 'Banashankari', aliases: ['banashankari', 'bsk', 'ಬನಶಂಕರಿ', 'बनशंकरी'] },
+  { name: 'Electronic City', aliases: ['electronic city', 'ecity', 'e-city', 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ ಸಿಟಿ', 'इलेक्ट्रॉनिक सिटी'] },
+];
+
+function detectVoiceArea(lowerText: string): string | undefined {
+  for (const item of VOICE_BENGALURU_AREAS) {
+    if (
+      item.aliases.some((alias) => {
+        if (/^[a-z0-9.]{1,4}$/.test(alias)) {
+          const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i').test(lowerText);
+        }
+        return lowerText.includes(alias);
+      })
+    ) {
+      return item.name;
+    }
+  }
+  if (/\bmarket\b/i.test(lowerText)) return 'KR Market';
+  return undefined;
+}
+
 export function parseVoiceMarketplaceCommand(
   transcript: string,
   currentRole: 'worker' | 'employer',
@@ -507,17 +545,7 @@ export function parseVoiceMarketplaceCommand(
   reply: string;
 } {
   const t = transcript.toLowerCase();
-
-  let area: string | undefined;
-  if (t.includes('majestic') || t.includes('ಮೆಜೆಸ್ಟಿಕ್') || t.includes('मेजेस्टिक')) area = 'Majestic';
-  else if (t.includes('chickpet') || t.includes('ಚಿಕ್ಕಪೇಟ') || t.includes('ಚಿಕ್‌ಪೇಟ') || t.includes('चिकपेट')) area = 'Chickpet';
-  else if (t.includes('kr market') || t.includes('k.r. market') || t.includes('ಕೆ.ಆರ್') || t.includes('ಮಾರುಕಟ್ಟೆ') || t.includes('market')) area = 'KR Market';
-  else if (t.includes('yeshwanthpur') || t.includes('yashwanthpur') || t.includes('ಯಶವಂತಪುರ') || t.includes('यशवंतपुर') || t.includes('apmc') || t.includes('ಎಪಿಎಂಸಿ')) area = 'Yeshwanthpur';
-  else if (t.includes('peenya') || t.includes('ಪೀಣ್ಯ') || t.includes('पीण्या') || t.includes('industrial') || t.includes('ಕೈಗಾರಿಕಾ')) area = 'Peenya';
-  else if (t.includes('jayanagar') || t.includes('ಜಯನಗರ') || t.includes('जयनगर')) area = 'Jayanagar';
-  else if (t.includes('indiranagar') || t.includes('ಇಂದಿರಾನಗರ') || t.includes('इंदिरानगर')) area = 'Indiranagar';
-  else if (t.includes('koramangala') || t.includes('ಕೋರಮಂಗಲ') || t.includes('कोरमंगला')) area = 'Koramangala';
-  else if (t.includes('malleshwaram') || t.includes('ಮಲ್ಲೇಶ್ವರಂ') || t.includes('मल्लेश्वरम')) area = 'Malleshwaram';
+  const area = detectVoiceArea(t);
 
   let skill: string | undefined;
   if (t.includes('electric') || t.includes('wiring') || t.includes('wireman') || t.includes('ಎಲೆಕ್ಟ್ರಿ') || t.includes('ವೈರಿಂಗ್') || t.includes('इलेक्ट्रीशियन') || t.includes('बिजली')) {
@@ -550,8 +578,11 @@ export function parseVoiceMarketplaceCommand(
 
   const normalizedNums = transcript
     .replace(/[೦-೯]/g, (d) => String(d.charCodeAt(0) - 0x0ce6))
-    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966));
-  const wageMatch = normalizedNums.match(/\b([3-9]\d{2}|[1-4]\d{3})\b/);
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+    .replace(/(\d),(?=\d)/g, '$1')
+    .replace(/\b(\d+(?:\.\d+)?)\s*k\b/gi, (_, num) => String(Math.round(Number(num) * 1000)));
+  const withoutPhones = normalizedNums.replace(/(?:\+?91[\s-]?)?[6-9]\d{9}\b/g, ' ');
+  const wageMatch = withoutPhones.match(/\b([3-9]\d{2}|[1-4]\d{3})\b/);
   const minWage = wageMatch ? Number(wageMatch[1]) : undefined;
 
   const countMatch = normalizedNums.match(/\b([1-9]|1\d)\s*(workers?|helpers?|people|men|boys|ಹುಡುಗರು|ಜನ|लोग|लड़के)\b/i);
@@ -692,26 +723,7 @@ export function parseOneShotVoiceOnboarding(
     : allDigitsOnly;
 
   // 3. Area extraction
-  let area = '';
-  if (lower.includes('majestic') || lower.includes('ಮೆಜೆಸ್ಟಿಕ್') || lower.includes('मेजेस्टिक')) {
-    area = 'Majestic';
-  } else if (lower.includes('chickpet') || lower.includes('ಚಿಕ್ಕಪೇಟ') || lower.includes('ಚಿಕ್‌ಪೇಟ') || lower.includes('चिकपेट')) {
-    area = 'Chickpet';
-  } else if (lower.includes('kr market') || lower.includes('k.r') || lower.includes('ಕೆ.ಆರ್') || lower.includes('ಮಾರುಕಟ್ಟೆ') || lower.includes('market')) {
-    area = 'KR Market';
-  } else if (lower.includes('yeshwanthpur') || lower.includes('yashwanthpur') || lower.includes('ಯಶವಂತಪುರ') || lower.includes('यशवंतपुर') || lower.includes('apmc') || lower.includes('ಎಪಿಎಂಸಿ')) {
-    area = 'Yeshwanthpur';
-  } else if (lower.includes('peenya') || lower.includes('ಪೀಣ್ಯ') || lower.includes('पीण्या') || lower.includes('industrial') || lower.includes('ಕೈಗಾರಿಕಾ')) {
-    area = 'Peenya';
-  } else if (lower.includes('jayanagar') || lower.includes('ಜಯನಗರ') || lower.includes('जयनगर')) {
-    area = 'Jayanagar';
-  } else if (lower.includes('indiranagar') || lower.includes('ಇಂದಿರಾನಗರ') || lower.includes('इंदिरानगर')) {
-    area = 'Indiranagar';
-  } else if (lower.includes('koramangala') || lower.includes('ಕೋರಮಂಗಲ') || lower.includes('कोरमंगला')) {
-    area = 'Koramangala';
-  } else if (lower.includes('malleshwaram') || lower.includes('ಮಲ್ಲೇಶ್ವರಂ') || lower.includes('मल्लेश्वरम')) {
-    area = 'Malleshwaram';
-  }
+  const area = detectVoiceArea(lower) || '';
 
   // 4. Trade / Business extraction
   let tradeOrBusiness = '';

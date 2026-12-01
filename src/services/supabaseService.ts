@@ -29,8 +29,10 @@ const STORAGE_JOBS_KEY = 'kelsa_mitra_custom_jobs_v1';
 const AREA_COORDINATES: Record<string, { latLng: [number, number]; distanceKm: number; commute: string; pincode: string; tag: string }> = {
   majestic: { latLng: [12.9767, 77.5713], distanceKm: 0.9, commute: '8 min walk', pincode: '560009', tag: 'Majestic' },
   chickpet: { latLng: [12.9698, 77.5778], distanceKm: 1.0, commute: '10 min walk', pincode: '560053', tag: 'Chickpet' },
+  chikpet: { latLng: [12.9698, 77.5778], distanceKm: 1.0, commute: '10 min walk', pincode: '560053', tag: 'Chickpet' },
   'kr market': { latLng: [12.9634, 77.5767], distanceKm: 1.6, commute: '10 min auto/bus', pincode: '560002', tag: 'KR Market' },
   yeshwanthpur: { latLng: [13.025, 77.5517], distanceKm: 4.8, commute: 'BMTC / Green Line Metro', pincode: '560022', tag: 'Yeshwanthpur' },
+  yashwantpur: { latLng: [13.025, 77.5517], distanceKm: 4.8, commute: 'BMTC / Green Line Metro', pincode: '560022', tag: 'Yeshwanthpur' },
   apmc: { latLng: [13.025, 77.5517], distanceKm: 4.8, commute: 'BMTC / Green Line Metro', pincode: '560022', tag: 'Yeshwanthpur' },
   peenya: { latLng: [13.0285, 77.5197], distanceKm: 7.4, commute: 'Green Line Metro', pincode: '560058', tag: 'Peenya' },
   industrial: { latLng: [13.0285, 77.5197], distanceKm: 7.4, commute: 'Green Line Metro', pincode: '560058', tag: 'Peenya' },
@@ -40,6 +42,12 @@ const AREA_COORDINATES: Record<string, { latLng: [number, number]; distanceKm: n
   malleshwaram: { latLng: [13.0031, 77.5643], distanceKm: 3.1, commute: '12 min BMTC bus', pincode: '560003', tag: 'Malleshwaram' },
   whitefield: { latLng: [12.9698, 77.7499], distanceKm: 9.5, commute: 'Purple Line Metro', pincode: '560066', tag: 'Whitefield' },
   btm: { latLng: [12.9166, 77.6101], distanceKm: 7.1, commute: '25 min BMTC bus', pincode: '560076', tag: 'BTM Layout' },
+  marathahalli: { latLng: [12.9591, 77.6974], distanceKm: 9.2, commute: '30 min BMTC bus', pincode: '560037', tag: 'Marathahalli' },
+  hebbal: { latLng: [13.0358, 77.597], distanceKm: 7.5, commute: '25 min BMTC bus', pincode: '560024', tag: 'Hebbal' },
+  rajajinagar: { latLng: [12.9982, 77.553], distanceKm: 3.5, commute: 'Green Line Metro', pincode: '560010', tag: 'Rajajinagar' },
+  vijayanagar: { latLng: [12.9719, 77.5326], distanceKm: 4.4, commute: 'Purple Line Metro', pincode: '560040', tag: 'Vijayanagar' },
+  banashankari: { latLng: [12.9255, 77.5468], distanceKm: 6.5, commute: 'Green Line Metro', pincode: '560070', tag: 'Banashankari' },
+  'electronic city': { latLng: [12.8399, 77.677], distanceKm: 15.0, commute: 'Yellow Line / Expressway', pincode: '560100', tag: 'Electronic City' },
 };
 
 function remapLegacyTumakuruArea(rawArea: string): string {

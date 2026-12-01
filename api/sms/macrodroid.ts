@@ -184,20 +184,80 @@ const DEMO_JOBS: JobItem[] = [
 ];
 
 const SKILL_SYNONYMS: Record<string, string[]> = {
-  electrician: ['electrician', 'electrical', 'wiring', 'ಎಲೆಕ್ಟ್ರಿಷಿಯನ್', 'इलेक्ट्रीशियन'],
-  plumber: ['plumber', 'plumbing', 'pipe', 'tap', 'ಪ್ಲಂಬರ್', 'प्लंबर'],
-  driver: ['driver', 'delivery', 'rider', 'courier', 'ಡೆಲಿವರಿ', 'ಡ್ರೈವರ್', 'ड्राइवर'],
-  painter: ['painter', 'painting', 'putty', 'ಪೇಂಟರ್', 'पेंटर'],
-  carpenter: ['carpenter', 'wood', 'furniture', 'ಬಡಗಿ', 'बढ़ई'],
-  security: ['security', 'guard', 'watchman', 'ಸೆಕ್ಯುರಿಟಿ', 'गार्ड'],
-  cook: ['cook', 'kitchen', 'hotel', 'tiffin', 'ಅಡುಗೆ', 'ಹೋಟೆಲ್', 'रसोइया'],
-  welder: ['welder', 'welding', 'grill', 'fabricator', 'ವೆಲ್ಡರ್', 'वेल्डर'],
+  electrician: ['electrician', 'electric', 'electrical', 'wiring', 'wireman', 'ಎಲೆಕ್ಟ್ರಿಷಿಯನ್', 'ಎಲೆಕ್ಟ್ರಿ', 'इलेक्ट्रीशियन', 'बिजली'],
+  plumber: ['plumber', 'plumb', 'plumbing', 'pipe', 'tap', 'ಪ್ಲಂಬರ್', 'ಪ್ಲಂಬಿಂಗ್', 'प्लंबर', 'नल'],
+  driver: ['driver', 'delivery', 'rider', 'courier', 'ಡೆಲಿವರಿ', 'ಡ್ರೈವರ್', 'ड्राइवर', 'डिलीवरी'],
+  painter: ['painter', 'paint', 'painting', 'putty', 'ಪೇಂಟರ್', 'पेंटर'],
+  carpenter: ['carpenter', 'carpent', 'wood', 'furniture', 'ಬಡಗಿ', 'बढ़ई'],
+  security: ['security', 'guard', 'watchman', 'ಸೆಕ್ಯುರಿಟಿ', 'ಗಾರ್ಡ್', 'गार्ड'],
+  cook: ['cook', 'catering', 'kitchen', 'hotel', 'tiffin', 'ಅಡುಗೆ', 'ಹೋಟೆಲ್', 'रसोइया'],
+  welder: ['welder', 'weld', 'welding', 'grill', 'fabricator', 'ವೆಲ್ಡರ್', 'वेल्डर'],
   mason: ['mason', 'goundi', 'construction', 'brick', 'ಗೌಂಡಿ', 'ಮೇಸನ್', 'राजमिस्त्री'],
-  loader: ['loader', 'loading', 'hamali', 'packing', 'godown', 'ಹಮಾಲಿ', 'लोडर'],
+  loader: ['loader', 'load', 'loading', 'hamali', 'packing', 'godown', 'warehouse', 'ಹಮಾಲಿ', 'लोडर'],
   mechanic: ['mechanic', 'garage', 'puncture', 'ಮೆಕ್ಯಾನಿಕ್', 'मैकेनिक'],
   shop: ['shop', 'hardware', 'retail', 'ಅಂಗಡಿ', 'दुकान'],
   helper: ['helper', 'ಸಹಾಯಕ', 'ಹೆಲ್ಪರ್', 'हेल्पर'],
 };
+
+const SKILL_META: Record<string, { en: string; kn: string; hi: string; category: string }> = {
+  electrician: { en: 'Electrician Needed', kn: 'ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'इलेक्ट्रीशियन चाहिए', category: 'Electrical & Plumbing' },
+  plumber: { en: 'Plumber Needed', kn: 'ಪ್ಲಂಬರ್ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'प्लंबर चाहिए', category: 'Electrical & Plumbing' },
+  driver: { en: 'Delivery Driver Needed', kn: 'ಡೆಲಿವರಿ ಡ್ರೈವರ್ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'डिलीवरी ड्राइवर चाहिए', category: 'Delivery & Driving' },
+  painter: { en: 'Painter Needed', kn: 'ಪೇಂಟರ್ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'पेंटर चाहिए', category: 'Construction' },
+  carpenter: { en: 'Carpenter Needed', kn: 'ಬಡಗಿ (ಕಾರ್ಪೆಂಟರ್) ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'बढ़ई (कारपेंटर) चाहिए', category: 'Construction' },
+  security: { en: 'Security Guard Needed', kn: 'ಸೆಕ್ಯುರಿಟಿ ಗಾರ್ಡ್ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'सिक्योरिटी गार्ड चाहिए', category: 'Security' },
+  cook: { en: 'Cook / Kitchen Helper Needed', kn: 'ಅಡುಗೆ ಸಹಾಯಕರು ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'रसोइया / किचन हेल्पर चाहिए', category: 'Events' },
+  welder: { en: 'Welder Needed', kn: 'ವೆಲ್ಡರ್ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'वेल्डर चाहिए', category: 'Industrial' },
+  mason: { en: 'Mason / Goundi Needed', kn: 'ಕಟ್ಟಡ ಗೌಂಡಿ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'राजमिस्त्री (मेसन) चाहिए', category: 'Construction' },
+  loader: { en: 'Loader / Hamali Needed', kn: 'ಲೋಡರ್ / ಹಮಾಲಿ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'लोडर / हमाली चाहिए', category: 'Logistics' },
+  mechanic: { en: 'Mechanic Needed', kn: 'ಮೆಕ್ಯಾನಿಕ್ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'मैकेनिक चाहिए', category: 'Auto Garage' },
+  shop: { en: 'Shop Helper Needed', kn: 'ಅಂಗಡಿ ಸಹಾಯಕರು ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'दुकान हेल्पर चाहिए', category: 'Retail Shop' },
+  helper: { en: 'Shift Helper Needed', kn: 'ಶಿಫ್ಟ್ ಹೆಲ್ಪರ್ ಬೇಕಾಗಿದ್ದಾರೆ', hi: 'शिफ्ट हेल्पर चाहिए', category: 'General' },
+};
+
+interface AreaDef {
+  name: string;
+  aliases: string[];
+  lat: number;
+  lng: number;
+  pincode: string;
+}
+
+const BENGALURU_AREAS: AreaDef[] = [
+  { name: 'Chickpet', aliases: ['chickpet', 'chickpete', 'chikpet', 'chikpete', 'cikpet', 'chikkapete', 'ಚಿಕ್ಕಪೇಟ', 'ಚಿಕ್‌ಪೇಟ', 'ಚಿಕ್ಕಪೇಟೆ', 'चिकपेट', 'चिकपेटे'], lat: 12.9698, lng: 77.5778, pincode: '560053' },
+  { name: 'Majestic', aliases: ['majestic', 'mejestic', 'mejastik', 'kempegowda', 'ಮೆಜೆಸ್ಟಿಕ್', 'मेजेस्टिक'], lat: 12.9767, lng: 77.5713, pincode: '560009' },
+  { name: 'KR Market', aliases: ['kr market', 'k r market', 'k.r. market', 'k.r market', 'k.r', 'city market', 'ಕೆ.ಆರ್', 'ಮಾರುಕಟ್ಟೆ', 'के.आर'], lat: 12.9634, lng: 77.5767, pincode: '560002' },
+  { name: 'Yeshwanthpur', aliases: ['yeshwanthpur', 'yashwanthpur', 'yeshwantpur', 'yashwantpur', 'yeswantpur', 'yaswantpur', 'apmc', 'ಯಶವಂತಪುರ', 'यशवंतपुर', 'ಎಪಿಎಂಸಿ'], lat: 13.025, lng: 77.5517, pincode: '560022' },
+  { name: 'Peenya', aliases: ['peenya', 'pinya', 'penya', 'ಪೀಣ್ಯ', 'पीण्या', 'industrial', 'ಕೈಗಾರಿಕಾ'], lat: 13.0285, lng: 77.5197, pincode: '560058' },
+  { name: 'Jayanagar', aliases: ['jayanagar', 'jayanagara', 'jaynagar', 'ಜಯನಗರ', 'जयनगर'], lat: 12.9308, lng: 77.5838, pincode: '560011' },
+  { name: 'Indiranagar', aliases: ['indiranagar', 'indranagar', 'indira nagar', 'ಇಂದಿರಾನಗರ', 'इंदिरानगर'], lat: 12.9784, lng: 77.6408, pincode: '560038' },
+  { name: 'Koramangala', aliases: ['koramangala', 'kormangala', 'koramangla', 'ಕೋರಮಂಗಲ', 'कोरमंगला'], lat: 12.9352, lng: 77.6245, pincode: '560034' },
+  { name: 'Malleshwaram', aliases: ['malleshwaram', 'malleswaram', 'malleshwara', 'ಮಲ್ಲೇಶ್ವರಂ', 'मल्लेश्वरम'], lat: 13.0031, lng: 77.5643, pincode: '560003' },
+  { name: 'Whitefield', aliases: ['whitefield', 'white field', 'ವೈಟ್‌ಫೀಲ್ಡ್', 'व्हाइटफील्ड'], lat: 12.9698, lng: 77.7499, pincode: '560066' },
+  { name: 'BTM Layout', aliases: ['btm layout', 'btm', 'ಬಿಟಿಎಂ'], lat: 12.9166, lng: 77.6101, pincode: '560076' },
+  { name: 'Marathahalli', aliases: ['marathahalli', 'marathalli', 'ಮಾರತಹಳ್ಳಿ', 'मराठाहल्ली'], lat: 12.9591, lng: 77.6974, pincode: '560037' },
+  { name: 'Hebbal', aliases: ['hebbal', 'hebbala', 'ಹೆಬ್ಬಾಳ', 'हेब्बल'], lat: 13.0358, lng: 77.597, pincode: '560024' },
+  { name: 'Rajajinagar', aliases: ['rajajinagar', 'rajaji nagar', 'ರಾಜಾಜಿನಗರ', 'राजाजीनगर'], lat: 12.9982, lng: 77.553, pincode: '560010' },
+  { name: 'Vijayanagar', aliases: ['vijayanagar', 'vijaynagar', 'ವಿಜಯನಗರ', 'विजयनगर'], lat: 12.9719, lng: 77.5326, pincode: '560040' },
+  { name: 'Banashankari', aliases: ['banashankari', 'bsk', 'ಬನಶಂಕರಿ', 'बनशंकरी'], lat: 12.9255, lng: 77.5468, pincode: '560070' },
+  { name: 'Electronic City', aliases: ['electronic city', 'ecity', 'e-city', 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ ಸಿಟಿ', 'इलेक्ट्रॉनिक सिटी'], lat: 12.8399, lng: 77.677, pincode: '560100' },
+];
+
+function matchesAlias(lowerText: string, alias: string): boolean {
+  if (/^[a-z0-9.]{1,4}$/.test(alias)) {
+    const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i').test(lowerText);
+  }
+  return lowerText.includes(alias);
+}
+
+function detectBengaluruArea(text: string): AreaDef | undefined {
+  const t = text.toLowerCase();
+  const matched = BENGALURU_AREAS.find((item) => item.aliases.some((alias) => matchesAlias(t, alias)));
+  if (matched) return matched;
+  if (/\bmarket\b/i.test(t)) return BENGALURU_AREAS.find((item) => item.name === 'KR Market');
+  return undefined;
+}
 
 const phoneLangStore = new Map<string, SupportedLang>();
 const lastShownJobsByPhone = new Map<string, JobItem[]>();
@@ -338,19 +398,17 @@ async function fetchLiveJobs(): Promise<JobItem[]> {
   return [...liveJobs, ...DEMO_JOBS.filter((j) => !seenIds.has(j.id))];
 }
 
-function parseQuery(text: string): { skill?: string; area?: string; minWage?: number; headcount: number } {
+function parseQuery(text: string): {
+  skill?: string;
+  area?: string;
+  areaDef?: AreaDef;
+  minWage?: number;
+  wageUnit: string;
+  headcount: number;
+} {
   const t = text.toLowerCase();
-
-  let area: string | undefined;
-  if (t.includes('majestic') || t.includes('ಮೆಜೆಸ್ಟಿಕ್')) area = 'Majestic';
-  else if (t.includes('chickpet') || t.includes('ಚಿಕ್ಕಪೇಟ')) area = 'Chickpet';
-  else if (t.includes('kr market') || t.includes('k.r') || t.includes('market')) area = 'KR Market';
-  else if (t.includes('yeshwanthpur') || t.includes('yashwanthpur') || t.includes('apmc')) area = 'Yeshwanthpur';
-  else if (t.includes('peenya') || t.includes('ಪೀಣ್ಯ') || t.includes('industrial')) area = 'Peenya';
-  else if (t.includes('jayanagar') || t.includes('ಜಯನಗರ')) area = 'Jayanagar';
-  else if (t.includes('indiranagar') || t.includes('ಇಂದಿರಾನಗರ')) area = 'Indiranagar';
-  else if (t.includes('koramangala')) area = 'Koramangala';
-  else if (t.includes('malleshwaram')) area = 'Malleshwaram';
+  const areaDef = detectBengaluruArea(text);
+  const area = areaDef?.name;
 
   let skill: string | undefined;
   for (const [key, synonyms] of Object.entries(SKILL_SYNONYMS)) {
@@ -362,13 +420,30 @@ function parseQuery(text: string): { skill?: string; area?: string; minWage?: nu
 
   const normalizedNums = text
     .replace(/[೦-೯]/g, (d) => String(d.charCodeAt(0) - 0x0ce6))
-    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966));
-  const wageMatch = normalizedNums.match(/\b([3-9]\d{2}|[1-4]\d{3})\b/);
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+    // Strip thousands separators inside numbers: "10,000" -> "10000", "1,50,000" -> "150000"
+    .replace(/(\d),(?=\d)/g, '$1')
+    // Support shorthand like "10k" or "1.5k"
+    .replace(/\b(\d+(?:\.\d+)?)\s*k\b/gi, (_, num) => String(Math.round(Number(num) * 1000)));
+
+  // Remove 10-digit Indian phone numbers so they are never mistaken for wages
+  const withoutPhones = normalizedNums.replace(/(?:\+?91[\s-]?)?[6-9]\d{9}\b/g, ' ');
+  const wageMatch = withoutPhones.match(/\b([3-9]\d{2}|[1-4]\d{3})\b/);
   const minWage = wageMatch ? Number(wageMatch[1]) : undefined;
-  const countMatch = normalizedNums.match(/\b([1-9]|1\d)\s*(workers?|helpers?|people|men|boys)?/i);
+
+  let wageUnit = '/day';
+  if (/\b(shift|per\s*shift)\b|ಶಿಫ್ಟ್|शिफ्ट/i.test(t)) {
+    wageUnit = '/shift';
+  } else if (/\b(week|weekly|per\s*week)\b|ವಾರ|हफ्ता|सप्ताह/i.test(t)) {
+    wageUnit = '/week';
+  }
+
+  const countMatch = normalizedNums.match(
+    /\b([1-9]|1\d)\s*(workers?|helpers?|people|men|boys|staff|persons?|ಹುಡುಗರು|ಜನ|लोग|लड़के)\b/i
+  );
   const headcount = countMatch ? Number(countMatch[1]) : 1;
 
-  return { skill, area, minWage, headcount };
+  return { skill, area, areaDef, minWage, wageUnit, headcount };
 }
 
 function pickTitle(job: JobItem, lang: SupportedLang): string {
@@ -575,60 +650,97 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  // 2. Employer SMS Job Post: "POST Electrician 900 Peenya" or "HIRE Cook 800 Jayanagar"
+  // 2. Employer SMS Job Post: "POST Electrician 10,000 Chickpet" or "HIRE Cook 800 Jayanagar"
   if (/^(post|hire)\b/i.test(rawMessage)) {
-    const bodyText = rawMessage.replace(/^(post|hire)\s*/i, '');
-    const { skill, area, minWage, headcount } = parseQuery(bodyText);
-    const title = skill
-      ? `${skill.charAt(0).toUpperCase() + skill.slice(1)} Needed`
-      : bodyText.slice(0, 50) || 'Local Worker Needed';
-    const areaTag = area || 'Majestic';
+    const bodyText = rawMessage.replace(/^(?:post(?:\s+a)?(?:\s+job)?|hire)\s*[:,-]?\s*/i, '');
+    const { skill, areaDef, minWage, wageUnit, headcount } = parseQuery(bodyText);
+    const meta = skill ? SKILL_META[skill] : undefined;
+    const title = meta
+      ? meta.en
+      : bodyText
+          .replace(/(?:\b\d[\d,]*\s*k?\b)/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 50) || 'Local Worker Needed';
+    const titleKannada = meta ? meta.kn : title;
+    const titleHindi = meta ? meta.hi : title;
+    const category = meta ? meta.category : 'General';
+    const resolvedArea = areaDef || BENGALURU_AREAS.find((a) => a.name === 'Majestic')!;
+    const areaTag = resolvedArea.name;
     const jobArea = `${areaTag}, Bengaluru`;
     const wage = minWage || 750;
+    const formattedWage = wage.toLocaleString('en-IN');
     const employerPhone = phoneKey !== 'guest' ? `+91 ${phoneKey}` : '+91 98450 55443';
+    let employerName = phoneKey !== 'guest' ? `SMS Employer ${phoneKey.slice(-4)}` : 'Local Business';
+
+    if (supabase && phoneKey !== 'guest') {
+      try {
+        const { data: userRow } = await supabase
+          .from('users')
+          .select('name')
+          .ilike('phone', `%${phoneKey}`)
+          .limit(1)
+          .maybeSingle();
+        if (userRow?.name && !String(userRow.name).startsWith('Caller ') && !String(userRow.name).startsWith('SMS User ')) {
+          employerName = String(userRow.name);
+        }
+      } catch {
+        // Ignore optional user lookup
+      }
+    }
 
     if (supabase) {
       try {
-        await supabase.from('jobs').insert({
+        const { error: insertError } = await supabase.from('jobs').insert({
           title,
-          title_kannada: title,
-          title_hindi: title,
+          title_kannada: titleKannada,
+          title_hindi: titleHindi,
           title_english: title,
-          category: 'General',
+          category,
           wage,
-          wage_unit: '/day',
+          wage_unit: wageUnit,
           shift_time: 'Today · Immediate Start',
           workers_count: headcount,
           slots_left: headcount,
           area: jobArea,
           location: jobArea,
           area_tag: areaTag,
-          pincode: '560009',
-          employer_name: `SMS Employer ${phoneKey.slice(-4)}`,
-          employer: `SMS Employer ${phoneKey.slice(-4)}`,
-          owner_name: 'Shop Owner',
+          pincode: resolvedArea.pincode,
+          employer_name: employerName,
+          employer: employerName,
+          owner_name: employerName,
           employer_phone: employerPhone,
           phone: employerPhone,
           payment_mode: 'Evening UPI',
           status: 'open',
           description: `Posted via SMS Gateway (${headcount} worker(s) in ${jobArea}).`,
-          description_kannada: `${jobArea} ನಲ್ಲಿ ₹${wage}/ದಿನ ಕೆಲಸ (SMS ಮೂಲಕ ಪೋಸ್ಟ್).`,
-          lat: 12.9766,
-          lng: 77.5713,
+          description_kannada: `${jobArea} ನಲ್ಲಿ ₹${formattedWage}${wageUnit} ಕೆಲಸ (SMS ಮೂಲಕ ಪೋಸ್ಟ್).`,
+          lat: resolvedArea.lat,
+          lng: resolvedArea.lng,
         });
-      } catch {
-        // Ignore insert fallback
+        if (insertError) {
+          console.error('[MacroDroid SMS] Supabase job insert error:', insertError.message);
+        }
+      } catch (err) {
+        console.error('[MacroDroid SMS] Unexpected job insert failure:', err);
       }
     }
 
     const postedMsg =
       lang === 'kn'
-        ? `✅ ಕೆಲಸ ಪ್ರಕಟಿಸಲಾಗಿದೆ: ${title}, Rs.${wage}/day, ${jobArea}. ಕೆಲಸಗಾರರು ಶೀಘ್ರದಲ್ಲೇ ಕರೆ ಮಾಡುತ್ತಾರೆ.`
+        ? `✅ ಕೆಲಸ ಪ್ರಕಟಿಸಲಾಗಿದೆ: ${titleKannada}, Rs.${formattedWage}${wageUnit}, ${jobArea}. ಕೆಲಸಗಾರರು ಶೀಘ್ರದಲ್ಲೇ ಕರೆ ಮಾಡುತ್ತಾರೆ.`
         : lang === 'hi'
-        ? `✅ काम पोस्ट हो गया: ${title}, Rs.${wage}/दिन, ${jobArea}. कामगार जल्द संपर्क करेंगे।`
-        : `Job Posted Live! ${title}, Rs.${wage}/day at ${jobArea}. Visible now on KELSA Mitra app & Telegram.`;
+        ? `✅ काम पोस्ट हो गया: ${titleHindi}, Rs.${formattedWage}${wageUnit}, ${jobArea}. कामगार जल्द संपर्क करेंगे।`
+        : `Job Posted Live! ${title}, Rs.${formattedWage}${wageUnit} at ${jobArea}. Visible now on KELSA Mitra app & Telegram.`;
 
-    sendPlainOrJson(res, 200, postedMsg, asJson, { event: 'job_posted', title, wage, area: jobArea });
+    sendPlainOrJson(res, 200, postedMsg, asJson, {
+      event: 'job_posted',
+      title,
+      wage,
+      wageUnit,
+      area: jobArea,
+      headcount,
+    });
     return;
   }
 
@@ -690,7 +802,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
     if (area) {
       const areaHay = `${job.location} ${job.areaTag}`.toLowerCase();
-      if (!areaHay.includes(area.toLowerCase())) return false;
+      const jobDetectedArea = detectBengaluruArea(areaHay)?.name;
+      if (!areaHay.includes(area.toLowerCase()) && jobDetectedArea !== area) return false;
     }
     if (minWage && job.wage < minWage) return false;
     return true;

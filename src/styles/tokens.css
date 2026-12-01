@@ -1,0 +1,93 @@
+/* src/styles/tokens.css — imported once in src/index.css (Tailwind v4) */
+/* Fonts are loaded via <link> in index.html with display=swap */
+
+@theme {
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
+
+  /* Brand + semantic colors (light) */
+  --color-bg: #faf8f4;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3efe8;
+  --color-border: #e8e2d8;
+  --color-ink: #14110f;
+  --color-ink-muted: #5f574d;
+  --color-accent: #f5a524;        /* marigold: fills, never body text on white */
+  --color-accent-strong: #d98a00; /* hover/pressed */
+  --color-on-accent: #14110f;
+  --color-success: #1f9d6b;
+  --color-warning: #c77d00;
+  --color-danger: #d64545;
+  --color-info: #2f6fed;
+
+  /* Radii */
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+  --radius-pill: 999px;
+
+  /* Shadows (max 3 levels) */
+  --shadow-1: 0 1px 2px rgb(20 17 15 / 0.05), 0 1px 1px rgb(20 17 15 / 0.03);
+  --shadow-2: 0 6px 16px rgb(20 17 15 / 0.08), 0 2px 4px rgb(20 17 15 / 0.04);
+  --shadow-3: 0 18px 40px rgb(20 17 15 / 0.14), 0 4px 10px rgb(20 17 15 / 0.06);
+
+  /* Touch target minimum */
+  --size-touch: 48px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #0e0d0b;
+    --color-surface: #171512;
+    --color-surface-2: #1f1c18;
+    --color-border: #2c2822;
+    --color-ink: #f6f2ea;
+    --color-ink-muted: #b3a998;
+    --color-accent: #f5b13d;
+    --color-accent-strong: #ffc460;
+    --color-on-accent: #14110f;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 8px 20px rgb(0 0 0 / 0.45);
+    --shadow-3: 0 22px 48px rgb(0 0 0 / 0.55);
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-bg: #0e0d0b;
+  --color-surface: #171512;
+  --color-surface-2: #1f1c18;
+  --color-border: #2c2822;
+  --color-ink: #f6f2ea;
+  --color-ink-muted: #b3a998;
+  --color-accent: #f5b13d;
+  --color-accent-strong: #ffc460;
+  --color-on-accent: #14110f;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:lang(kn),
+:lang(hi) {
+  line-height: 1.65;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

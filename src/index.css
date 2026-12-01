@@ -1,10 +1,12 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
 @layer base {
   body {
-    background-color: #FAF8F5;
-    color: #14171A;
-    font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
   }
 }
 
@@ -14,19 +16,18 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1edeb;
+  background: var(--color-surface-2);
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4cfcc;
+  background: var(--color-border);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b5ada8;
+  background: var(--color-ink-muted);
 }
 
 /* Keep Leaflet controls cleanly beneath sticky header & drawers */
 .leaflet-container {
   z-index: 1 !important;
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', sans-serif;
+  font-family: var(--font-sans);
 }
-

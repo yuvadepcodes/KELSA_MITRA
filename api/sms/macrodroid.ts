@@ -165,22 +165,6 @@ const DEMO_JOBS: JobItem[] = [
     phone: '+91 99801 44229',
     paymentMode: 'Evening UPI',
   },
-  {
-    id: 'j13',
-    titleKannada: 'ಹೋಟೆಲ್ ಅಡುಗೆ ಸಹಾಯಕ',
-    titleHindi: 'होटल रसोई सहायक',
-    titleEnglish: 'Hotel Kitchen Helper',
-    category: 'Events',
-    wage: 750,
-    wageUnit: '/day',
-    shiftTime: '6:30AM-3:30PM',
-    slotsLeft: 2,
-    location: 'Chickpet Metro Rd, Bengaluru',
-    areaTag: 'Chickpet',
-    employer: 'Udupi Darshini',
-    phone: '+91 99020 55411',
-    paymentMode: 'Evening Cash',
-  },
 ];
 
 const SKILL_SYNONYMS: Record<string, string[]> = {

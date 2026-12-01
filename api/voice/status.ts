@@ -13,10 +13,11 @@ export default function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  const configured = Boolean((process.env.SARVAM_API_KEY || '').trim());
+  const configured = Boolean((process.env.ELEVENLABS_API_KEY || '').trim());
   res.status(200).json({
     configured,
-    sttModel: 'saaras:v4',
-    ttsModel: 'bulbul:v3',
+    provider: 'elevenlabs',
+    sttModel: 'scribe_v2',
+    ttsModel: 'eleven_v3',
   });
 }

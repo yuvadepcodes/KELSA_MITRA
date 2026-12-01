@@ -4,7 +4,7 @@ import {
   PhoneCall, Mic, Volume2, VolumeX, Building2, MapPin,
   CheckCircle2, Cpu, Layers, X, Navigation, Briefcase,
   ShieldCheck, Footprints, Bus, Play, Square, ArrowRight,
-  Clock, Wallet, SlidersHorizontal, Star, Search, Check, User
+  Clock, Wallet, SlidersHorizontal, Star, Search, Check, User, Send
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import TumakuruRadar from './components/TumakuruRadar';
@@ -37,10 +37,10 @@ import {
 import {
   SupportedLang,
   MicRecordingSession,
-  fetchSarvamStatus,
-  speakWithSarvamOrFallback,
-  startSarvamMicCapture,
-  transcribeAudioWithSarvam,
+  fetchVoiceStatus,
+  speakWithVoiceOrFallback,
+  startVoiceMicCapture,
+  transcribeAudioWithVoice,
   parseVoiceMarketplaceCommand,
   stopBrowserSpeech,
 } from './services/voiceService';
@@ -124,9 +124,9 @@ export default function App() {
   // Audio playback
   const [playingId, setPlayingId] = useState<string | null>(null);
 
-  // Sarvam Voice Sheet & Status State
+  // Core Voice Sheet & Status State
   const [isVoiceSheetOpen, setIsVoiceSheetOpen] = useState(false);
-  const [sarvamConfigured, setSarvamConfigured] = useState(false);
+  const [voiceConfigured, setVoiceConfigured] = useState(false);
   const [voiceSheetStatus, setVoiceSheetStatus] = useState<'idle' | 'listening' | 'transcribing' | 'speaking'>('idle');
   const [voiceMicBlocked, setVoiceMicBlocked] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -182,8 +182,8 @@ export default function App() {
       setJobs((prev) => (prev.some((j) => j.id === newJob.id) ? prev : [newJob, ...prev]));
     });
 
-    fetchSarvamStatus().then((status) => {
-      if (active) setSarvamConfigured(status.configured);
+    fetchVoiceStatus().then((status) => {
+      if (active) setVoiceConfigured(status.configured);
     });
 
     return () => {
@@ -217,7 +217,7 @@ export default function App() {
       return;
     }
     setPlayingId(id);
-    await speakWithSarvamOrFallback(text, lang);
+    await speakWithVoiceOrFallback(text, lang);
     setPlayingId((curr) => (curr === id ? null : curr));
   };
 
@@ -297,29 +297,29 @@ export default function App() {
       { id: `ai-${Date.now()}`, source: 'ai', message: parsed.reply },
     ]);
     setVoiceSheetStatus('speaking');
-    await speakWithSarvamOrFallback(parsed.reply, lang);
+    await speakWithVoiceOrFallback(parsed.reply, lang);
     setVoiceSheetStatus('idle');
   };
 
-  const startSarvamVoiceCapture = () => {
+  const startCoreVoiceCapture = () => {
     stopBrowserSpeech();
     setVoiceError(null);
     setVoiceMicBlocked(false);
 
-    if (!sarvamConfigured) {
+    if (!voiceConfigured) {
       setVoiceError(
         'HD Voice is currently unavailable. Please type your command below.'
       );
       return;
     }
 
-    voiceMicSessionRef.current = startSarvamMicCapture({
+    voiceMicSessionRef.current = startVoiceMicCapture({
       maxDurationMs: 8500,
       silenceDurationMs: 1500,
       onStatusChange: (phase) => setVoiceSheetStatus(phase),
       onAudioCaptured: async (blob) => {
         setVoiceSheetStatus('transcribing');
-        const res = await transcribeAudioWithSarvam(blob, lang);
+        const res = await transcribeAudioWithVoice(blob, lang);
         if (res.transcript) {
           await handleVoiceCommandText(res.transcript);
         } else {
@@ -342,12 +342,12 @@ export default function App() {
     setVoiceError(null);
     setVoiceMicBlocked(false);
     setIsVoiceSheetOpen(true);
-    if (sarvamConfigured) {
-      startSarvamVoiceCapture();
+    if (voiceConfigured) {
+      startCoreVoiceCapture();
     }
   };
 
-  const stopSarvamVoiceCapture = () => {
+  const stopCoreVoiceCapture = () => {
     try {
       voiceMicSessionRef.current?.stop();
     } catch {
@@ -356,7 +356,7 @@ export default function App() {
   };
 
   const handleCloseVoiceSheet = () => {
-    stopSarvamVoiceCapture();
+    stopCoreVoiceCapture();
     stopBrowserSpeech();
     setVoiceSheetStatus('idle');
     setIsVoiceSheetOpen(false);
@@ -1362,14 +1362,25 @@ export default function App() {
           <p>
             <strong className="text-[#14171A]">{brand.full}</strong> · Hyper-Local Direct Work Network (5–10 km) · Zero-commission direct work
           </p>
-          <button
-            type="button"
-            onClick={() => setIsArchOpen(true)}
-            className="text-xs font-semibold text-stone-600 hover:text-[#14171A] inline-flex items-center gap-1.5 underline underline-offset-4 cursor-pointer"
-          >
-            <Cpu className="w-3.5 h-3.5 text-[#2563EB]" />
-            <span>Platform Architecture</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href="https://t.me/KelsaMitra_bot"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-bold text-[#059669] hover:text-emerald-700 inline-flex items-center gap-1.5 underline underline-offset-4"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Telegram Voice Bot (@KelsaMitra_bot)</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setIsArchOpen(true)}
+              className="text-xs font-semibold text-stone-600 hover:text-[#14171A] inline-flex items-center gap-1.5 underline underline-offset-4 cursor-pointer"
+            >
+              <Cpu className="w-3.5 h-3.5 text-[#2563EB]" />
+              <span>Platform Architecture</span>
+            </button>
+          </div>
         </div>
       </footer>
 
@@ -1486,7 +1497,7 @@ export default function App() {
         isOpen={isOnboardingOpen}
         lang={lang}
         currentUser={currentUser}
-        sarvamConfigured={sarvamConfigured}
+        voiceConfigured={voiceConfigured}
         onClose={() => setIsOnboardingOpen(false)}
         onSaveUser={handleSaveManualUser}
         onExistingUserLogin={handleExistingUserLogin}
@@ -1506,14 +1517,14 @@ export default function App() {
       <ElevenLabsVoiceSheet
         isOpen={isVoiceSheetOpen}
         status={voiceSheetStatus}
-        sarvamConfigured={sarvamConfigured}
+        voiceConfigured={voiceConfigured}
         micBlocked={voiceMicBlocked}
         lang={lang}
         errorMsg={voiceError}
         transcripts={transcripts}
         onClose={handleCloseVoiceSheet}
-        onStartVoice={startSarvamVoiceCapture}
-        onStopVoice={stopSarvamVoiceCapture}
+        onStartVoice={startCoreVoiceCapture}
+        onStopVoice={stopCoreVoiceCapture}
         onSendText={(text) => {
           handleVoiceCommandText(text);
         }}
@@ -1563,8 +1574,8 @@ export default function App() {
                   <div className="bg-[#FAF8F5] p-4 rounded-2xl border border-stone-200 space-y-2">
                     <div className="flex justify-between">
                       <span className="font-mono text-stone-600">HD Voice Engine</span>
-                      <span className={`font-bold ${sarvamConfigured ? 'text-[#059669]' : 'text-stone-500'}`}>
-                        {sarvamConfigured ? 'Connected' : 'Standard Mode'}
+                      <span className={`font-bold ${voiceConfigured ? 'text-[#059669]' : 'text-stone-500'}`}>
+                        {voiceConfigured ? 'Connected' : 'Standard Mode'}
                       </span>
                     </div>
                     <div className="flex justify-between">

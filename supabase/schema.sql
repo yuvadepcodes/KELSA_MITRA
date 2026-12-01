@@ -9,8 +9,13 @@ create table if not exists public.users (
   name text not null,
   phone text unique not null,
   role text not null check (role in ('worker', 'employer')),
+  telegram_chat_id text,
+  preferred_lang text default 'kn',
   created_at timestamptz not null default now()
 );
+
+alter table public.users add column if not exists telegram_chat_id text;
+alter table public.users add column if not exists preferred_lang text default 'kn';
 
 -- 2. JOBS TABLE
 create table if not exists public.jobs (

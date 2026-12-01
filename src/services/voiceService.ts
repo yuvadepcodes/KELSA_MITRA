@@ -1,8 +1,8 @@
-// Unified Sarvam AI Voice Service (saaras:v4 STT + bulbul:v3 TTS via /api/sarvam/* proxy)
-// Falls back cleanly to Built-in Browser Voice when SARVAM_API_KEY is not configured.
+// Unified ElevenLabs Core Voice Service (scribe_v2 STT + eleven_v3 TTS via /api/voice/* proxy)
+// Falls back cleanly to Built-in Browser Voice when ELEVENLABS_API_KEY is not configured.
 
 export type SupportedLang = 'kn' | 'hi' | 'en';
-export type VoiceProvider = 'sarvam' | 'builtin';
+export type VoiceProvider = 'elevenlabs' | 'builtin';
 
 export interface VoiceExtractionResult {
   transcript: string;
@@ -19,8 +19,9 @@ export interface VoiceExtractionResult {
   ttsReply: string;
 }
 
-export interface SarvamStatus {
+export interface VoiceServiceStatus {
   configured: boolean;
+  provider?: string;
   sttModel: string;
   ttsModel: string;
 }
@@ -29,16 +30,16 @@ let activeAudioEl: HTMLAudioElement | null = null;
 let activeAudioUrl: string | null = null;
 let activePlaybackResolve: (() => void) | null = null;
 
-export async function fetchSarvamStatus(): Promise<SarvamStatus> {
+export async function fetchVoiceStatus(): Promise<VoiceServiceStatus> {
   try {
-    const res = await fetch('/api/sarvam/status');
+    const res = await fetch('/api/voice/status');
     if (res.ok) {
-      return (await res.json()) as SarvamStatus;
+      return (await res.json()) as VoiceServiceStatus;
     }
   } catch {
     // Ignore network error
   }
-  return { configured: false, sttModel: 'saaras:v4', ttsModel: 'bulbul:v3' };
+  return { configured: false, provider: 'elevenlabs', sttModel: 'scribe_v2', ttsModel: 'eleven_v3' };
 }
 
 export function stopBrowserSpeech(): void {
@@ -114,7 +115,7 @@ function base64ToBlobUrl(base64: string, mimeType: string): string {
   return URL.createObjectURL(blob);
 }
 
-export async function speakWithSarvamOrFallback(
+export async function speakWithVoiceOrFallback(
   text: string,
   lang: SupportedLang,
   signal?: { cancelled?: boolean }
@@ -123,7 +124,7 @@ export async function speakWithSarvamOrFallback(
   if (signal?.cancelled) return { provider: 'builtin' };
 
   try {
-    const res = await fetch('/api/sarvam/tts', {
+    const res = await fetch('/api/voice/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, lang }),
@@ -132,7 +133,7 @@ export async function speakWithSarvamOrFallback(
     if (res.ok) {
       const data = (await res.json()) as { audioBase64?: string; mimeType?: string };
       if (data.audioBase64 && !signal?.cancelled) {
-        const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
+        const url = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/mpeg');
         activeAudioUrl = url;
 
         await new Promise<void>((resolve) => {
@@ -158,15 +159,15 @@ export async function speakWithSarvamOrFallback(
           });
         });
 
-        return { provider: 'sarvam' };
+        return { provider: 'elevenlabs' };
       }
     }
 
     const errJson = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
     const warning =
-      errJson.code === 'SARVAM_NOT_CONFIGURED'
-        ? 'SARVAM_NOT_CONFIGURED'
-        : errJson.error || `Sarvam TTS error (${res.status})`;
+      errJson.code === 'ELEVENLABS_NOT_CONFIGURED'
+        ? 'ELEVENLABS_NOT_CONFIGURED'
+        : errJson.error || `Voice TTS error (${res.status})`;
 
     if (!signal?.cancelled) {
       await speakTextWithBrowserFallback(text, lang);
@@ -196,18 +197,18 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
-export async function transcribeAudioWithSarvam(
+export async function transcribeAudioWithVoice(
   audioBlob: Blob,
   lang: SupportedLang | 'auto'
 ): Promise<{ transcript: string; provider: VoiceProvider; errorCode?: string; errorMessage?: string }> {
   try {
     const audioBase64 = await blobToBase64(audioBlob);
-    const res = await fetch('/api/sarvam/stt', {
+    const res = await fetch('/api/voice/stt', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         audioBase64,
-        mimeType: audioBlob.type || 'audio/webm',
+        mimeType: audioBlob.type || 'audio/wav',
         lang,
       }),
     });
@@ -216,7 +217,7 @@ export async function transcribeAudioWithSarvam(
       const data = (await res.json()) as { transcript?: string };
       return {
         transcript: (data.transcript || '').trim(),
-        provider: 'sarvam',
+        provider: 'elevenlabs',
       };
     }
 
@@ -225,13 +226,13 @@ export async function transcribeAudioWithSarvam(
       transcript: '',
       provider: 'builtin',
       errorCode: errJson.code,
-      errorMessage: errJson.error || `Sarvam STT failed (${res.status})`,
+      errorMessage: errJson.error || `Voice recognition failed (${res.status})`,
     };
   } catch (err) {
     return {
       transcript: '',
       provider: 'builtin',
-      errorMessage: err instanceof Error ? err.message : 'Failed to send audio to Sarvam STT',
+      errorMessage: err instanceof Error ? err.message : 'Failed to send audio for voice recognition',
     };
   }
 }
@@ -302,7 +303,7 @@ function encodeMonoWav16kHz(chunks: Float32Array[], sourceRate: number): Blob {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
-export function startSarvamMicCapture(options: {
+export function startVoiceMicCapture(options: {
   maxDurationMs?: number;
   silenceDurationMs?: number;
   onStatusChange?: (phase: 'listening' | 'transcribing') => void;
@@ -601,5 +602,171 @@ export function parseVoiceMarketplaceCommand(
     area,
     minWage,
     reply,
+  };
+}
+
+export interface OneShotOnboardingParsed {
+  role: 'worker' | 'employer';
+  name: string;
+  phone: string;
+  area: string;
+  tradeOrBusiness: string;
+}
+
+const ONBOARDING_TRADE_KEYWORDS: Array<{ label: string; employerLabel?: string; patterns: string[] }> = [
+  { label: 'Electrician', employerLabel: 'Electrical Works', patterns: ['electrician', 'electrical', 'wiring', 'wireman', 'ಎಲೆಕ್ಟ್ರಿಷಿಯನ್', 'ಎಲೆಕ್ಟ್ರಿಕಲ್', 'ವೈರಿಂಗ್', 'इलेक्ट्रीशियन', 'बिजली'] },
+  { label: 'Plumber', employerLabel: 'Plumbing Services', patterns: ['plumber', 'plumbing', 'pipe', 'sanitary', 'ಪ್ಲಂಬರ್', 'ಪೈಪ್', 'ನಲ್ಲಿ', 'प्लंबर', 'नल'] },
+  { label: 'Delivery Rider / Driver', employerLabel: 'Logistics & Delivery', patterns: ['driver', 'delivery', 'rider', 'courier', 'tempo', 'ಡೆಲಿವರಿ', 'ಡ್ರೈವರ್', 'ಚಾಲಕ', 'ड्राइवर', 'डिलीवरी'] },
+  { label: 'House Painter', employerLabel: 'Painting & Interiors', patterns: ['painter', 'painting', 'putty', 'ಪೇಂಟರ್', 'ಪೇಂಟಿಂಗ್', 'ಬಣ್ಣ', 'पेंटर', 'पुट्टी'] },
+  { label: 'Carpenter', employerLabel: 'Wood Works', patterns: ['carpenter', 'carpentry', 'wood', 'furniture', 'ಬಡಗಿ', 'ಕಾರ್ಪೆಂಟರ್', 'ಮರ', 'बढ़ई', 'फर्नीचर'] },
+  { label: 'Security Guard', employerLabel: 'Security Agency', patterns: ['security', 'guard', 'watchman', 'ಸೆಕ್ಯುರಿಟಿ', 'ಗಾರ್ಡ್', 'ಕಾವಲು', 'सिक्योरिटी', 'गार्ड'] },
+  { label: 'Kitchen Cook / Catering', employerLabel: 'Hotel & Catering', patterns: ['cook', 'catering', 'kitchen', 'hotel', 'tiffin', 'ಅಡುಗೆ', 'ಕ್ಯಾಟರಿಂಗ್', 'ಹೋಟೆಲ್', 'रसोइया', 'कुक', 'कैटरिंग'] },
+  { label: 'Arc Welder', employerLabel: 'Fabrication Works', patterns: ['welder', 'welding', 'grill', 'fabricat', 'ವೆಲ್ಡರ್', 'ಗ್ರಿಲ್', 'वेल्डर'] },
+  { label: 'Mason / Construction Helper', employerLabel: 'Construction Site', patterns: ['mason', 'goundi', 'construction', 'brick', 'cement', 'ಗೌಂಡಿ', 'ಮೇಸನ್', 'ಕಟ್ಟಡ', 'मेसन', 'राजमिस्त्री'] },
+  { label: 'Two-Wheeler Mechanic', employerLabel: 'Auto Garage', patterns: ['mechanic', 'garage', 'puncture', 'bike repair', 'ಮೆಕ್ಯಾನಿಕ್', 'ಗ್ಯಾರೇಜ್', 'ಪಂಕ್ಚರ್', 'मैकेनिक', 'गैरेज'] },
+  { label: 'Warehouse Loader / Packing', employerLabel: 'Warehouse & Trading', patterns: ['loader', 'loading', 'hamali', 'packing', 'warehouse', 'godown', 'ಹಮಾಲಿ', 'ಲೋಡ್', 'ಪ್ಯಾಕಿಂಗ್', 'ಗೋದಾಮು', 'लोडर', 'हमाली', 'पैकिंग'] },
+  { label: 'Hardware / Shop Helper', employerLabel: 'Hardware & Retail Shop', patterns: ['hardware', 'retail', 'shop', 'store', 'ಹಾರ್ಡ್‌ವೇರ್', 'ಅಂಗಡಿ', 'दुकान', 'हार्डवेयर'] },
+  { label: 'Daily Shift Helper', employerLabel: 'Local Business', patterns: ['helper', 'ಹೆಲ್ಪರ್', 'ಸಹಾಯಕ', 'हेल्पर'] },
+];
+
+export function parseOneShotVoiceOnboarding(
+  transcript: string
+): OneShotOnboardingParsed {
+  const clean = transcript.trim();
+  const lower = clean.toLowerCase();
+
+  // 1. Role detection
+  const isEmployer =
+    lower.includes('employ') ||
+    lower.includes('hire') ||
+    lower.includes('hiring') ||
+    lower.includes('need worker') ||
+    lower.includes('need staff') ||
+    lower.includes('looking for worker') ||
+    lower.includes('looking for staff') ||
+    lower.includes('owner') ||
+    lower.includes('business') ||
+    lower.includes('ಕೆಲಸಗಾರರು ಬೇಕು') ||
+    lower.includes('ಹುಡುಗರು ಬೇಕು') ||
+    lower.includes('ನೇಮಿಸ') ||
+    lower.includes('ಮಾಲೀಕ') ||
+    lower.includes('कामगार चाहिए') ||
+    lower.includes('लड़के चाहिए') ||
+    lower.includes('मालिक');
+
+  const role: 'worker' | 'employer' = isEmployer ? 'employer' : 'worker';
+
+  // 2. Phone extraction (supports spoken digit words + Kannada/Devanagari/ASCII numerals)
+  const unicodeNums = clean
+    .replace(/[೦-೯]/g, (d) => String(d.charCodeAt(0) - 0x0ce6))
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+
+  const digitWordMap: Record<string, string> = {
+    zero: '0', oh: '0', ಸೊನ್ನೆ: '0', शून्य: '0',
+    one: '1', ಒಂದು: '1', एक: '1',
+    two: '2', ಎರಡು: '2', दो: '2',
+    three: '3', ಮೂರು: '3', तीन: '3',
+    four: '4', ನಾಲ್ಕು: '4', चार: '4',
+    five: '5', ಐದು: '5', पांच: '5', पाँच: '5',
+    six: '6', ಆರು: '6', छह: '6',
+    seven: '7', ಏಳು: '7', सात: '7',
+    eight: '8', ಎಂಟು: '8', आठ: '8',
+    nine: '9', ಒಂಬತ್ತು: '9', नौ: '9',
+  };
+
+  const collapsedDigitsStream = unicodeNums
+    .replace(/(\d)\s+(?=\d)/g, '$1')
+    .split(/\s+/)
+    .map((tok) => digitWordMap[tok.toLowerCase()] ?? tok)
+    .join(' ');
+
+  const allDigitsOnly = collapsedDigitsStream.replace(/[^\d]/g, '');
+  const indianMobileMatch = allDigitsOnly.match(/([6-9]\d{9})/);
+  const phone = indianMobileMatch
+    ? indianMobileMatch[1]
+    : allDigitsOnly.length >= 10
+    ? allDigitsOnly.slice(-10)
+    : allDigitsOnly;
+
+  // 3. Area extraction
+  let area = '';
+  if (lower.includes('chickpet') || lower.includes('ಚಿಕ್ಕಪೇಟ') || lower.includes('ಚಿಕ್‌ಪೇಟ') || lower.includes('चिकपेट')) {
+    area = 'Chickpet';
+  } else if (lower.includes('kyath') || lower.includes('ಕ್ಯಾತ್ಸಂದ್ರ') || lower.includes('क्याथ')) {
+    area = 'Kyathsandra';
+  } else if (lower.includes('apmc') || lower.includes('ಎಪಿಎಂಸಿ')) {
+    area = 'APMC Yard';
+  } else if (lower.includes('vasanth') || lower.includes('ವಸಂತ') || lower.includes('industrial') || lower.includes('ಕೈಗಾರಿಕಾ')) {
+    area = 'Industrial Area';
+  } else if (lower.includes('siddaganga') || lower.includes('ಸಿದ್ಧಗಂಗಾ')) {
+    area = 'Siddaganga Extn';
+  } else if (lower.includes('b.h') || lower.includes('bh road') || lower.includes('ಬಿ.ಹೆಚ್')) {
+    area = 'B.H. Road';
+  } else if (lower.includes('main market') || lower.includes('ಮಾರುಕಟ್ಟೆ') || lower.includes('मार्केट')) {
+    area = 'Main Market';
+  }
+
+  // 4. Trade / Business extraction
+  let tradeOrBusiness = '';
+  for (const item of ONBOARDING_TRADE_KEYWORDS) {
+    if (item.patterns.some((p) => lower.includes(p))) {
+      tradeOrBusiness = role === 'employer' && item.employerLabel ? item.employerLabel : item.label;
+      break;
+    }
+  }
+
+  // 5. Name extraction
+  const textWithoutPhone = unicodeNums
+    .replace(/\+?\d[\d\s-]{6,}\d/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const stopPattern =
+    /(?:,|\.|;|\band\b|\bmy\b|\bphone\b|\bmobile\b|\bnumber\b|\bi\s+am\b|\bi'm\b|\blooking\b|\bneed\b|\bwant\b|\bwork\b|\bworker\b|\bemployer\b|\bhire\b|\bhiring\b|\bfrom\b|\bin\b|\bnear\b|\bat\b|ನನ್ನ|ನಂಬರ್|ಮೊಬೈಲ್|ಸಂಖ್ಯೆ|ಕೆಲಸ|ಏರಿಯಾ|मेरा|नंबर|मोबाइल|काम|इलाका)/i;
+
+  let name = '';
+  const introPatterns = [
+    /(?:my\s+name\s+is|name\s+is|i\s+am|i'm|this\s+is)\s+([^,.]+)/i,
+    /(?:ನನ್ನ\s+ಹೆಸರು|ಹೆಸರು|ನಾನು)\s+([^,.]+)/i,
+    /(?:मेरा\s+नाम|नाम|मैं)\s+([^,.]+)/i,
+  ];
+
+  for (const re of introPatterns) {
+    const m = textWithoutPhone.match(re);
+    if (m && m[1]) {
+      const candidate = m[1].split(stopPattern)[0].trim();
+      const cleanedCandidate = candidate
+        .replace(/^(?:is|ಹೆಸರು|नाम)\s+/i, '')
+        .replace(/\s+(?:ಅಂತ|ಎಂದು|है|हूँ|हूं)$/i, '')
+        .trim();
+      if (cleanedCandidate.length >= 2 && cleanedCandidate.length <= 42) {
+        name = cleanedCandidate;
+        break;
+      }
+    }
+  }
+
+  if (!name) {
+    // Fallback: take leading clean words before phone/keywords
+    const strippedGreeting = textWithoutPhone
+      .replace(/^(?:hello|hi|hey|namaskara|namaste|ನಮಸ್ಕಾರ|नमस्ते)[,\s]*/i, '')
+      .split(stopPattern)[0]
+      .trim();
+    const words = strippedGreeting.split(/\s+/).filter(Boolean);
+    if (words.length >= 1 && words.length <= 4) {
+      const joined = words.join(' ').replace(/[.。,]+$/g, '').trim();
+      if (joined.length >= 2 && !ONBOARDING_TRADE_KEYWORDS.some((k) => k.patterns.includes(joined.toLowerCase()))) {
+        name = joined;
+      }
+    }
+  }
+
+  return {
+    role,
+    name,
+    phone,
+    area: area || 'B.H. Road',
+    tradeOrBusiness:
+      tradeOrBusiness || (role === 'employer' ? 'Local Business' : 'Daily Shift Worker'),
   };
 }

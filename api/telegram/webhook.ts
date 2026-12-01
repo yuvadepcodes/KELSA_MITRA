@@ -1,0 +1,1178 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+type SupportedLang = 'kn' | 'hi' | 'en';
+
+interface ApiRequest {
+  method?: string;
+  headers?: Record<string, string | string[] | undefined>;
+  body?: unknown;
+}
+
+interface ApiResponse {
+  status: (code: number) => ApiResponse;
+  json: (data: unknown) => void;
+}
+
+interface JobItem {
+  id: string;
+  titleKannada: string;
+  titleHindi: string;
+  titleEnglish: string;
+  category: string;
+  wage: number;
+  wageUnit: string;
+  shiftTime: string;
+  slotsLeft: number;
+  location: string;
+  areaTag: string;
+  distanceKm: number;
+  employer: string;
+  ownerName: string;
+  phone: string;
+  paymentMode: string;
+  description: string;
+  descriptionKannada: string;
+}
+
+const DEFAULT_FALLBACK_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb';
+let cachedVoiceId: string | null = null;
+const chatLangStore = new Map<string, SupportedLang>();
+const chatModeStore = new Map<string, 'search' | 'post'>();
+
+const DEMO_JOBS: JobItem[] = [
+  {
+    id: 'j1',
+    titleKannada: 'ದ್ವಿಚಕ್ರ ವಾಹನ ಮೆಕ್ಯಾನಿಕ್ / ಪಂಕ್ಚರ್ ಟೆಕ್',
+    titleHindi: 'टू-व्हीलर मैकेनिक / पंचर टेक्नीशियन',
+    titleEnglish: 'Two-Wheeler Mechanic / Puncture Tech',
+    category: 'Auto Garage',
+    wage: 850,
+    wageUnit: '/day',
+    shiftTime: '9:00 AM – 6:30 PM',
+    slotsLeft: 1,
+    location: 'B.H. Road Main Market',
+    areaTag: 'B.H. Road',
+    distanceKm: 1.2,
+    employer: 'Sri Vinayaka Auto Garage',
+    ownerName: 'Prakash Gowda',
+    phone: '+91 98450 12345',
+    paymentMode: 'Evening UPI',
+    description: 'Bike servicing, puncture repair, and engine oil change.',
+    descriptionKannada: 'ಬೈಕ್ ಸರ್ವಿಸಿಂಗ್ ಮತ್ತು ಪಂಕ್ಚರ್ ರಿಪೇರಿ ಕೆಲಸ. ಸಂಜೆ ಯುಪಿಐ ಪಾವತಿ.',
+  },
+  {
+    id: 'j2',
+    titleKannada: 'ಕಟ್ಟಡ ಗೌಂಡಿ ಹೆಲ್ಪರ್ (ಮೇಸನ್ ಸಹಾಯಕ)',
+    titleHindi: 'निर्माण राजमिस्त्री हेल्पर (गौंडी)',
+    titleEnglish: 'Construction Mason Helper (Goundi)',
+    category: 'Construction',
+    wage: 750,
+    wageUnit: '/day',
+    shiftTime: '8:00 AM – 5:00 PM',
+    slotsLeft: 2,
+    location: 'Kyathsandra Ring Road',
+    areaTag: 'Kyathsandra',
+    distanceKm: 2.8,
+    employer: 'Maruthi Residential Site',
+    ownerName: 'Nagaraj Contractor',
+    phone: '+91 98210 98765',
+    paymentMode: 'Evening Cash',
+    description: 'Residential foundation cementing and brick shifting.',
+    descriptionKannada: 'ಕಟ್ಟಡ ಕೆಲಸ ಮತ್ತು ಇಟ್ಟಿಗೆ ಸಾಗಣೆ. ಪ್ರತಿದಿನ ಸಂಜೆ ನಗದು ಪಾವತಿ.',
+  },
+  {
+    id: 'j3',
+    titleKannada: 'ಎಪಿಎಂಸಿ ಧಾನ್ಯ ಗೋದಾಮು ಲೋಡರ್ (ಹಮಾಲಿ)',
+    titleHindi: 'एपीएमसी अनाज गोदाम लोडर (हमाली)',
+    titleEnglish: 'APMC Grain Godown Loader (Hamali)',
+    category: 'Logistics',
+    wage: 900,
+    wageUnit: '/shift',
+    shiftTime: '6:00 AM – 1:00 PM',
+    slotsLeft: 4,
+    location: 'APMC Market Yard',
+    areaTag: 'APMC Yard',
+    distanceKm: 3.5,
+    employer: 'Basaveshwara Grain Traders',
+    ownerName: 'Shivakumar Shetty',
+    phone: '+91 97311 44556',
+    paymentMode: 'Evening Cash',
+    description: 'Morning shift grain sack loading. Breakfast and tea provided.',
+    descriptionKannada: 'ಬೆಳಗಿನ ಪಾಳಿ ಧಾನ್ಯ ಚೀಲ ಲೋಡಿಂಗ್. ತಿಂಡಿ ಸೌಲಭ್ಯವಿದೆ.',
+  },
+  {
+    id: 'j4',
+    titleKannada: 'ಆರ್ಕ್ ವೆಲ್ಡರ್ / ಗ್ರಿಲ್ ಫ್ಯಾಬ್ರಿಕೇಟರ್',
+    titleHindi: 'आर्क वेल्डर / ग्रिल फैब्रिकेटर',
+    titleEnglish: 'Arc Welder / Grill Fabricator',
+    category: 'Industrial',
+    wage: 1100,
+    wageUnit: '/day',
+    shiftTime: '8:30 AM – 6:00 PM',
+    slotsLeft: 2,
+    location: 'Industrial Estate Shed',
+    areaTag: 'Vasanthnarasapura',
+    distanceKm: 6.4,
+    employer: 'Siddalingeshwara Fab Works',
+    ownerName: 'Mahesh Patil',
+    phone: '+91 99001 88990',
+    paymentMode: 'Weekly UPI',
+    description: 'Industrial truss and gate welding contract.',
+    descriptionKannada: 'ಕೈಗಾರಿಕಾ ಶೆಡ್‌ನಲ್ಲಿ ವೆಲ್ಡಿಂಗ್ ಗುತ್ತಿಗೆ ಕೆಲಸ.',
+  },
+  {
+    id: 'j5',
+    titleKannada: 'ಹಾರ್ಡ್‌ವೇರ್ ಮತ್ತು ಎಲೆಕ್ಟ್ರಿಕಲ್ ಅಂಗಡಿ ಹೆಲ್ಪರ್',
+    titleHindi: 'हार्डवेयर और इलेक्ट्रिकल शॉप हेल्पर',
+    titleEnglish: 'Hardware & Electrical Shop Helper',
+    category: 'Retail Shop',
+    wage: 650,
+    wageUnit: '/day',
+    shiftTime: '9:30 AM – 7:30 PM',
+    slotsLeft: 1,
+    location: 'Chickpet Main Road',
+    areaTag: 'Chickpet',
+    distanceKm: 0.9,
+    employer: 'Mahalakshmi Hardwares',
+    ownerName: 'Raghavendra Gupta',
+    phone: '+91 94480 22334',
+    paymentMode: 'Evening UPI',
+    description: 'Pipe sorting, local delivery, and counter help.',
+    descriptionKannada: 'ಹಾರ್ಡ್‌ವೇರ್ ಅಂಗಡಿ ಸಹಾಯಕ ಕೆಲಸ. ದಿನಕ್ಕೆ 650 ರೂಪಾಯಿ.',
+  },
+  {
+    id: 'j7',
+    titleKannada: 'ಮನೆ ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಮತ್ತು ವೈರಿಂಗ್ ಟೆಕ್ನಿಷಿಯನ್',
+    titleHindi: 'हाउस इलेक्ट्रीशियन और वायरिंग टेक्नीशियन',
+    titleEnglish: 'House Electrician & Wiring Technician',
+    category: 'Electrical & Plumbing',
+    wage: 950,
+    wageUnit: '/day',
+    shiftTime: '9:00 AM – 6:00 PM',
+    slotsLeft: 2,
+    location: 'Chickpet Central Bazaar',
+    areaTag: 'Chickpet',
+    distanceKm: 1.4,
+    employer: 'Kaveri Electrical Works',
+    ownerName: 'Suresh Babu',
+    phone: '+91 98452 33110',
+    paymentMode: 'Evening UPI',
+    description: 'Switchboard fitting, ceiling fan installation, and MCB wiring repair.',
+    descriptionKannada: 'ಸ್ವಿಚ್‌ಬೋರ್ಡ್, ಫ್ಯಾನ್ ಫಿಟ್ಟಿಂಗ್ ಮತ್ತು ವೈರಿಂಗ್ ರಿಪೇರಿ ಕೆಲಸ.',
+  },
+  {
+    id: 'j8',
+    titleKannada: 'ಪ್ಲಂಬರ್ ಮತ್ತು ಪೈಪ್ ಫಿಟ್ಟಿಂಗ್ ಸಹಾಯಕ',
+    titleHindi: 'प्लंबर और पाइप फिटिंग हेल्पर',
+    titleEnglish: 'Plumber & Pipe Fitting Helper',
+    category: 'Electrical & Plumbing',
+    wage: 850,
+    wageUnit: '/day',
+    shiftTime: '8:30 AM – 5:30 PM',
+    slotsLeft: 2,
+    location: 'B.H. Road Main Market',
+    areaTag: 'B.H. Road',
+    distanceKm: 1.7,
+    employer: 'Ganga Sanitary & Plumbing',
+    ownerName: 'Harish Gowda',
+    phone: '+91 97410 66221',
+    paymentMode: 'Evening Cash',
+    description: 'Bathroom tap replacement, overhead tank pipe joint sealing.',
+    descriptionKannada: 'ನಲ್ಲಿ ರಿಪೇರಿ, ಟ್ಯಾಂಕ್ ಪೈಪ್ ಜೋಡಣೆ ಮತ್ತು ಪ್ಲಂಬಿಂಗ್ ಕೆಲಸ.',
+  },
+  {
+    id: 'j9',
+    titleKannada: 'ಸ್ಥಳೀಯ ಡೆಲಿವರಿ ರೈಡರ್ / ಬೈಕ್ ಕೊರಿಯರ್',
+    titleHindi: 'लोकल डिलीवरी राइडर / बाइक कूरियर',
+    titleEnglish: 'Local Delivery Rider & Bike Courier',
+    category: 'Delivery & Driving',
+    wage: 800,
+    wageUnit: '/day',
+    shiftTime: '8:00 AM – 5:00 PM',
+    slotsLeft: 3,
+    location: 'APMC Yard Gate 2',
+    areaTag: 'APMC Yard',
+    distanceKm: 2.3,
+    employer: 'QuickCart Local Logistics',
+    ownerName: 'Vinay Kulkarni',
+    phone: '+91 99801 44229',
+    paymentMode: 'Evening UPI',
+    description: 'Grocery and pharmacy parcel delivery within 5 km. ₹150 fuel extra.',
+    descriptionKannada: '5 ಕಿ.ಮೀ ಒಳಗೆ ದಿನಸಿ ಮತ್ತು ಮೆಡಿಕಲ್ ಪಾರ್ಸೆಲ್ ಡೆಲಿವರಿ ಕೆಲಸ.',
+  },
+  {
+    id: 'j10',
+    titleKannada: 'ಮನೆ ಪೇಂಟರ್ ಮತ್ತು ವಾಲ್ ಪುಟ್ಟಿ ಕೆಲಸಗಾರ',
+    titleHindi: 'हाउस पेंटर और वॉल पुट्टी कारीगर',
+    titleEnglish: 'House Painter & Wall Putty Worker',
+    category: 'Construction',
+    wage: 900,
+    wageUnit: '/day',
+    shiftTime: '8:30 AM – 5:30 PM',
+    slotsLeft: 3,
+    location: 'Kyathsandra Ring Road',
+    areaTag: 'Kyathsandra',
+    distanceKm: 3.1,
+    employer: 'Sri Sai Interiors & Painting',
+    ownerName: 'Mohan Rao',
+    phone: '+91 98445 77123',
+    paymentMode: 'Evening UPI',
+    description: 'Interior wall putty, primer coat, and emulsion rolling.',
+    descriptionKannada: '2BHK ಮನೆಗೆ ಪುಟ್ಟಿ ಮತ್ತು ಪೇಂಟಿಂಗ್ ಕೆಲಸ.',
+  },
+  {
+    id: 'j11',
+    titleKannada: 'ಬಡಗಿ (ಕಾರ್ಪೆಂಟರ್) ಮತ್ತು ಫರ್ನಿಚರ್ ರಿಪೇರಿ',
+    titleHindi: 'बढ़ई (कारपेंटर) और फर्नीचर रिपेयर',
+    titleEnglish: 'Carpenter & Furniture Repair',
+    category: 'Construction',
+    wage: 1050,
+    wageUnit: '/day',
+    shiftTime: '9:00 AM – 6:00 PM',
+    slotsLeft: 1,
+    location: 'B.H. Road Commercial Street',
+    areaTag: 'B.H. Road',
+    distanceKm: 1.9,
+    employer: 'Annapurna Wood Works',
+    ownerName: 'Shankar Acharya',
+    phone: '+91 94482 99012',
+    paymentMode: 'Evening Cash',
+    description: 'Door hinge alignment, cupboard lock fitting, and plywood work.',
+    descriptionKannada: 'ಬಾಗಿಲು ಜೋಡಣೆ, ಕಪಾಟು ಲಾಕ್ ಫಿಟ್ಟಿಂಗ್ ಮತ್ತು ಬಡಗಿ ಕೆಲಸ.',
+  },
+  {
+    id: 'j12',
+    titleKannada: 'ರಾತ್ರಿ ಪಾಳಿ ಸೆಕ್ಯುರಿಟಿ ಗಾರ್ಡ್ (ಗೋದಾಮು ಗೇಟ್)',
+    titleHindi: 'नाइट शिफ्ट सिक्योरिटी गार्ड (गोदाम गेट)',
+    titleEnglish: 'Night Security Guard (Warehouse Gate)',
+    category: 'Security & Care',
+    wage: 750,
+    wageUnit: '/shift',
+    shiftTime: '8:00 PM – 6:00 AM',
+    slotsLeft: 2,
+    location: 'Industrial Estate Gate 1',
+    areaTag: 'Vasanthnarasapura',
+    distanceKm: 4.4,
+    employer: 'Kaveri Agro Cold Storage',
+    ownerName: 'Rajendra Prasad',
+    phone: '+91 98456 12098',
+    paymentMode: 'Weekly UPI',
+    description: 'Gate entry register check and night watchman duty.',
+    descriptionKannada: 'ಗೋದಾಮು ಗೇಟ್‌ನಲ್ಲಿ ರಾತ್ರಿ ಕಾವಲು ಕೆಲಸ.',
+  },
+  {
+    id: 'j13',
+    titleKannada: 'ಹೋಟೆಲ್ ಅಡುಗೆ ಸಹಾಯಕ ಮತ್ತು ಕಿಚನ್ ಹೆಲ್ಪರ್',
+    titleHindi: 'होटल रसोई सहायक और किचन हेल्पर',
+    titleEnglish: 'Hotel Kitchen Cook & Helper',
+    category: 'Events',
+    wage: 750,
+    wageUnit: '/day',
+    shiftTime: '6:30 AM – 3:30 PM',
+    slotsLeft: 2,
+    location: 'Chickpet Bus Stand Road',
+    areaTag: 'Chickpet',
+    distanceKm: 1.1,
+    employer: 'Udupi Darshini Tiffin Center',
+    ownerName: 'Ramesh Bhat',
+    phone: '+91 99020 55411',
+    paymentMode: 'Evening Cash',
+    description: 'Morning tiffin prep, vegetable cutting, and dosa counter help.',
+    descriptionKannada: 'ಬೆಳಗಿನ ತಿಂಡಿ ತಯಾರಿ ಮತ್ತು ಹೋಟೆಲ್ ಸಹಾಯಕ ಕೆಲಸ.',
+  },
+  {
+    id: 'j14',
+    titleKannada: 'ಪ್ಯಾಕಿಂಗ್ ಮತ್ತು ಗೋದಾಮು ಡಿಸ್ಪ್ಯಾಚ್ ಹೆಲ್ಪರ್',
+    titleHindi: 'पैकिंग और गोदाम डिस्पैच हेल्पर',
+    titleEnglish: 'Packing & Warehouse Dispatch Helper',
+    category: 'Logistics',
+    wage: 700,
+    wageUnit: '/day',
+    shiftTime: '9:00 AM – 6:00 PM',
+    slotsLeft: 4,
+    location: 'APMC Market Yard',
+    areaTag: 'APMC Yard',
+    distanceKm: 3.2,
+    employer: 'Deccan Agro Packaging Hub',
+    ownerName: 'Manoj Shetty',
+    phone: '+91 97390 88214',
+    paymentMode: 'Evening UPI',
+    description: 'Carton box sealing, labeling, and wholesale loading.',
+    descriptionKannada: 'ಬಾಕ್ಸ್ ಪ್ಯಾಕಿಂಗ್ ಮತ್ತು ಲೋಡಿಂಗ್ ಸಹಾಯಕ ಕೆಲಸ.',
+  },
+];
+
+const SKILL_SYNONYMS: Record<string, string[]> = {
+  electrician: ['electrician', 'electrical', 'wiring', 'wireman', 'ಎಲೆಕ್ಟ್ರಿಷಿಯನ್', 'ಎಲೆಕ್ಟ್ರಿಕಲ್', 'इलेक्ट्रीशियन'],
+  plumber: ['plumber', 'plumbing', 'pipe', 'tap', 'sanitary', 'ಪ್ಲಂಬರ್', 'ಪೈಪ್', 'प्लंबर'],
+  driver: ['driver', 'delivery', 'rider', 'courier', 'tempo', 'ಡೆಲಿವರಿ', 'ಡ್ರೈವರ್', 'ड्राइवर', 'डिलीवरी'],
+  painter: ['painter', 'painting', 'putty', 'ಪೇಂಟರ್', 'ಪೇಂಟಿಂಗ್', 'पेंटर'],
+  carpenter: ['carpenter', 'wood', 'furniture', 'plywood', 'ಬಡಗಿ', 'ಕಾರ್ಪೆಂಟರ್', 'बढ़ई'],
+  security: ['security', 'guard', 'watchman', 'night', 'ಸೆಕ್ಯುರಿಟಿ', 'ಗಾರ್ಡ್', 'सिक्योरिटी', 'गार्ड'],
+  cook: ['cook', 'kitchen', 'catering', 'hotel', 'tiffin', 'ಅಡುಗೆ', 'ಕ್ಯಾಟರಿಂಗ್', 'रसोइया', 'कैटरिंग'],
+  welder: ['welder', 'welding', 'grill', 'fabricator', 'ವೆಲ್ಡರ್', 'वेल्डर'],
+  mason: ['mason', 'goundi', 'construction', 'brick', 'ಗೌಂಡಿ', 'ಮೇಸನ್', 'राजमिस्त्री'],
+  loader: ['loader', 'loading', 'hamali', 'packing', 'warehouse', 'godown', 'dispatch', 'ಹಮಾಲಿ', 'ಪ್ಯಾಕಿಂಗ್', 'लोडर', 'हमाली', 'पैकिंग'],
+  mechanic: ['mechanic', 'garage', 'puncture', 'servicing', 'ಮೆಕ್ಯಾನಿಕ್', 'ಗ್ಯಾರೇಜ್', 'मैकेनिक'],
+  shop: ['shop', 'hardware', 'retail', 'ಅಂಗಡಿ', 'दुकान'],
+  helper: ['helper', 'ಸಹಾಯಕ', 'ಹೆಲ್ಪರ್', 'हेल्पर'],
+};
+
+function getSupabase(): SupabaseClient | null {
+  const rawUrl = (
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ''
+  ).trim();
+  const key = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim();
+  if (!rawUrl || !key) return null;
+  const cleanUrl = rawUrl.replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
+  return createClient(cleanUrl, key);
+}
+
+function parseBody(body: unknown): Record<string, unknown> {
+  if (!body) return {};
+  if (typeof body === 'string') {
+    try {
+      return JSON.parse(body) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+  if (typeof body === 'object') return body as Record<string, unknown>;
+  return {};
+}
+
+function normalizeLangCode(code?: string): SupportedLang {
+  const c = (code || '').toLowerCase();
+  if (c.startsWith('hi')) return 'hi';
+  if (c.startsWith('en')) return 'en';
+  return 'kn';
+}
+
+function detectLanguageHintFromText(text: string, fallback: SupportedLang): SupportedLang {
+  if (/[\u0C80-\u0CFF]/.test(text)) return 'kn';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi';
+  if (/[a-zA-Z]{3,}/.test(text)) return 'en';
+  return fallback;
+}
+
+async function resolveElevenVoiceId(apiKey: string): Promise<string> {
+  const envId = (process.env.ELEVENLABS_VOICE_ID || '').trim();
+  if (envId) return envId;
+  if (cachedVoiceId) return cachedVoiceId;
+
+  try {
+    const res = await fetch('https://api.elevenlabs.io/v1/voices', {
+      headers: { 'xi-api-key': apiKey },
+    });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        voices?: Array<{ voice_id?: string; name?: string; labels?: Record<string, string> }>;
+      };
+      const voices = Array.isArray(data?.voices) ? data.voices : [];
+      const preferred = voices.find((v) => {
+        const meta = `${v.name || ''} ${JSON.stringify(v.labels || {})}`.toLowerCase();
+        return meta.includes('indian') || meta.includes('hindi') || meta.includes('kannada');
+      });
+      const chosen = preferred?.voice_id || voices[0]?.voice_id;
+      if (chosen) {
+        cachedVoiceId = chosen;
+        return chosen;
+      }
+    }
+  } catch {
+    // Ignore
+  }
+  return DEFAULT_FALLBACK_VOICE_ID;
+}
+
+async function generateElevenVoiceBuffer(
+  text: string,
+  lang: SupportedLang
+): Promise<{ buffer: Buffer; filename: string; mime: string } | null> {
+  const apiKey = (process.env.ELEVENLABS_API_KEY || '').trim();
+  if (!apiKey || !text.trim()) return null;
+
+  try {
+    const voiceId = await resolveElevenVoiceId(apiKey);
+    const ttsUrl = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(
+      voiceId
+    )}?output_format=opus_48000_64`;
+
+    let res = await fetch(ttsUrl, {
+      method: 'POST',
+      headers: {
+        'xi-api-key': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        text: text.slice(0, 1000),
+        model_id: 'eleven_v3',
+        language_code: lang,
+      }),
+    });
+
+    if (res.status === 400 || res.status === 422) {
+      const mp3Url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(
+        voiceId
+      )}?output_format=mp3_44100_128`;
+      res = await fetch(mp3Url, {
+        method: 'POST',
+        headers: {
+          'xi-api-key': apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          text: text.slice(0, 800),
+          model_id: 'eleven_multilingual_v2',
+        }),
+      });
+      if (res.ok) {
+        return {
+          buffer: Buffer.from(await res.arrayBuffer()),
+          filename: 'reply.mp3',
+          mime: 'audio/mpeg',
+        };
+      }
+      return null;
+    }
+
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength < 64) return null;
+    return { buffer: buf, filename: 'voice.ogg', mime: 'audio/ogg' };
+  } catch {
+    return null;
+  }
+}
+
+async function transcribeTelegramAudioWithElevenLabs(
+  token: string,
+  fileId: string
+): Promise<{ transcript: string; lang: SupportedLang } | null> {
+  const apiKey = (process.env.ELEVENLABS_API_KEY || '').trim();
+  if (!apiKey) return null;
+
+  try {
+    const fileMetaRes = await fetch(
+      `https://api.telegram.org/bot${token}/getFile?file_id=${encodeURIComponent(fileId)}`
+    );
+    const fileMeta = (await fileMetaRes.json()) as { ok?: boolean; result?: { file_path?: string } };
+    const filePath = fileMeta?.result?.file_path;
+    if (!fileMeta?.ok || !filePath) return null;
+
+    const audioRes = await fetch(`https://api.telegram.org/file/bot${token}/${filePath}`);
+    if (!audioRes.ok) return null;
+    const audioBuf = Buffer.from(await audioRes.arrayBuffer());
+
+    const form = new FormData();
+    form.append('file', new Blob([audioBuf], { type: 'audio/ogg' }), 'voice.ogg');
+    form.append('model_id', 'scribe_v2');
+
+    let sttRes = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
+      method: 'POST',
+      headers: { 'xi-api-key': apiKey },
+      body: form,
+    });
+
+    if (sttRes.status === 400 || sttRes.status === 422) {
+      const fbForm = new FormData();
+      fbForm.append('file', new Blob([audioBuf], { type: 'audio/ogg' }), 'voice.ogg');
+      fbForm.append('model_id', 'scribe_v1');
+      sttRes = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
+        method: 'POST',
+        headers: { 'xi-api-key': apiKey },
+        body: fbForm,
+      });
+    }
+
+    if (!sttRes.ok) return null;
+    const sttData = (await sttRes.json()) as { text?: string; language_code?: string };
+    const transcript = (sttData.text || '').trim();
+    if (!transcript) return null;
+    const lang = normalizeLangCode(sttData.language_code);
+    return { transcript, lang };
+  } catch {
+    return null;
+  }
+}
+
+async function tgCall(token: string, method: string, payload: Record<string, unknown>) {
+  await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
+}
+
+async function tgSendVoiceReply(
+  token: string,
+  chatId: string | number,
+  spokenText: string,
+  lang: SupportedLang,
+  caption?: string
+) {
+  const audio = await generateElevenVoiceBuffer(spokenText, lang);
+  if (!audio) return;
+
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  form.append('voice', new Blob([new Uint8Array(audio.buffer)], { type: audio.mime }), audio.filename);
+  if (caption) form.append('caption', caption.slice(0, 900));
+
+  await fetch(`https://api.telegram.org/bot${token}/sendVoice`, {
+    method: 'POST',
+    body: form,
+  }).catch(() => {});
+}
+
+async function fetchMergedJobs(): Promise<JobItem[]> {
+  const supabase = getSupabase();
+  let liveJobs: JobItem[] = [];
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('jobs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      if (!error && data && data.length > 0) {
+        liveJobs = data.map((row: Record<string, unknown>) => ({
+          id: String(row.id),
+          titleKannada: String(row.title_kannada || row.title || row.title_english || 'Local Shift'),
+          titleHindi: String(row.title_hindi || row.title || row.title_english || 'Local Shift'),
+          titleEnglish: String(row.title_english || row.title || row.title_kannada || 'Local Shift'),
+          category: String(row.category || 'General'),
+          wage: Number(row.wage || 700),
+          wageUnit: String(row.wage_unit || '/day'),
+          shiftTime: String(row.shift_time || '9:00 AM – 6:00 PM'),
+          slotsLeft: Number(row.workers_count ?? row.slots_left ?? 1),
+          location: String(row.area || row.location || 'Local Area'),
+          areaTag: String(row.area_tag || row.area || 'Local Area'),
+          distanceKm: Number(row.distance_km ?? 2.0),
+          employer: String(row.employer_name || row.employer || 'Local Business'),
+          ownerName: String(row.owner_name || 'Owner'),
+          phone: String(row.employer_phone || row.phone || '+91 98450 55443'),
+          paymentMode: String(row.payment_mode || 'Evening UPI'),
+          description: String(row.description || ''),
+          descriptionKannada: String(row.description_kannada || ''),
+        }));
+      }
+    } catch {
+      // Fallback to demo jobs
+    }
+  }
+
+  const seenIds = new Set(liveJobs.map((j) => j.id));
+  const seenTitles = new Set(liveJobs.map((j) => j.titleEnglish.trim().toLowerCase()));
+  return [
+    ...liveJobs,
+    ...DEMO_JOBS.filter(
+      (j) => !seenIds.has(j.id) && !seenTitles.has(j.titleEnglish.trim().toLowerCase())
+    ),
+  ];
+}
+
+function parseTelegramIntent(text: string, forceMode?: 'search' | 'post') {
+  const t = text.toLowerCase();
+
+  let area: string | undefined;
+  if (t.includes('chickpet') || t.includes('ಚಿಕ್ಕಪೇಟ') || t.includes('ಚಿಕ್‌ಪೇಟ') || t.includes('चिकपेट')) area = 'Chickpet';
+  else if (t.includes('kyath') || t.includes('ಕ್ಯಾತ್ಸಂದ್ರ') || t.includes('क्याथ')) area = 'Kyathsandra';
+  else if (t.includes('apmc') || t.includes('ಎಪಿಎಂಸಿ')) area = 'APMC Yard';
+  else if (t.includes('vasanth') || t.includes('ವಸಂತ') || t.includes('industrial') || t.includes('ಕೈಗಾರಿಕಾ')) area = 'Industrial Area';
+  else if (t.includes('b.h') || t.includes('bh road') || t.includes('ಬಿ.ಹೆಚ್')) area = 'B.H. Road';
+
+  let skill: string | undefined;
+  if (t.includes('electric') || t.includes('wiring') || t.includes('ಎಲೆಕ್ಟ್ರಿ') || t.includes('इलेक्ट्रीशियन') || t.includes('बिजली')) skill = 'electrician';
+  else if (t.includes('plumb') || t.includes('pipe') || t.includes('tap') || t.includes('ಪ್ಲಂಬರ್') || t.includes('ನಲ್ಲಿ') || t.includes('प्लंबर')) skill = 'plumber';
+  else if (t.includes('driver') || t.includes('delivery') || t.includes('rider') || t.includes('ಡೆಲಿವರಿ') || t.includes('ಡ್ರೈವರ್') || t.includes('ड्राइवर') || t.includes('डिलीवरी')) skill = 'driver';
+  else if (t.includes('paint') || t.includes('putty') || t.includes('ಪೇಂಟ್') || t.includes('पेंटर')) skill = 'painter';
+  else if (t.includes('carpent') || t.includes('wood') || t.includes('ಬಡಗಿ') || t.includes('बढ़ई')) skill = 'carpenter';
+  else if (t.includes('security') || t.includes('guard') || t.includes('watchman') || t.includes('ಸೆಕ್ಯುರಿಟಿ') || t.includes('ಗಾರ್ಡ್') || t.includes('गार्ड')) skill = 'security';
+  else if (t.includes('cook') || t.includes('catering') || t.includes('hotel') || t.includes('ಅಡುಗೆ') || t.includes('ಹೋಟೆಲ್') || t.includes('रसोइया')) skill = 'cook';
+  else if (t.includes('weld') || t.includes('grill') || t.includes('ವೆಲ್ಡರ್') || t.includes('वेल्डर')) skill = 'welder';
+  else if (t.includes('mason') || t.includes('goundi') || t.includes('ಗೌಂಡಿ') || t.includes('ಮೇಸನ್') || t.includes('राजमिस्त्री')) skill = 'mason';
+  else if (t.includes('load') || t.includes('hamali') || t.includes('packing') || t.includes('warehouse') || t.includes('ಹಮಾಲಿ') || t.includes('ಪ್ಯಾಕಿಂಗ್') || t.includes('लोडर')) skill = 'loader';
+  else if (t.includes('mechanic') || t.includes('garage') || t.includes('puncture') || t.includes('ಮೆಕ್ಯಾನಿಕ್') || t.includes('मैकेनिक')) skill = 'mechanic';
+  else if (t.includes('shop') || t.includes('hardware') || t.includes('ಅಂಗಡಿ') || t.includes('दुकान')) skill = 'shop';
+  else if (t.includes('helper') || t.includes('ಹೆಲ್ಪರ್') || t.includes('हेल्पर')) skill = 'helper';
+
+  const normalizedNums = text
+    .replace(/[೦-೯]/g, (d) => String(d.charCodeAt(0) - 0x0ce6))
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+  const wageMatch = normalizedNums.match(/\b([3-9]\d{2}|[1-4]\d{3})\b/);
+  const minWage = wageMatch ? Number(wageMatch[1]) : undefined;
+  const countMatch = normalizedNums.match(/\b([1-9]|1\d)\s*(workers?|helpers?|people|men|boys|ಹುಡುಗರು|ಜನ|लोग|लड़के)\b/i);
+  const headcount = countMatch ? Number(countMatch[1]) : 1;
+
+  const isPosting =
+    forceMode === 'post' ||
+    t.includes('hire') ||
+    t.includes('post job') ||
+    t.includes('need workers') ||
+    t.includes('need staff') ||
+    t.includes('ಕೆಲಸಗಾರರು ಬೇಕು') ||
+    t.includes('ಹುಡುಗರು ಬೇಕು') ||
+    t.includes('कामगार चाहिए') ||
+    t.includes('लड़के चाहिए');
+
+  return { isPosting, skill, area, minWage, headcount };
+}
+
+function getMainReplyKeyboard() {
+  return {
+    keyboard: [
+      [{ text: '📱 Share Phone Number', request_contact: true }],
+      [{ text: '🔍 Find Jobs' }, { text: '📢 Post Job' }],
+      [{ text: '📋 All Jobs' }, { text: '🌐 Language' }],
+    ],
+    resize_keyboard: true,
+  };
+}
+
+function getLanguageInlineKeyboard() {
+  return {
+    inline_keyboard: [
+      [
+        { text: 'ಕನ್ನಡ', callback_data: 'lang:kn' },
+        { text: 'हिंदी', callback_data: 'lang:hi' },
+        { text: 'English', callback_data: 'lang:en' },
+      ],
+    ],
+  };
+}
+
+function getJobTitleForLang(job: JobItem, lang: SupportedLang): string {
+  if (lang === 'kn') return job.titleKannada || job.titleEnglish;
+  if (lang === 'hi') return job.titleHindi || job.titleEnglish;
+  return job.titleEnglish;
+}
+
+function formatJobSpokenSummary(job: JobItem, lang: SupportedLang): string {
+  const title = getJobTitleForLang(job, lang);
+  if (lang === 'kn') {
+    return `${title}. ದಿನಕ್ಕೆ ${job.wage} ರೂಪಾಯಿ, ${job.paymentMode}. ಸ್ಥಳ: ${job.location}. ಸಮಯ: ${job.shiftTime}. ಮಾಲೀಕರು: ${job.employer}.`;
+  }
+  if (lang === 'hi') {
+    return `${title}. वेतन ${job.wage} रुपये प्रति दिन, ${job.paymentMode}. स्थान: ${job.location}. समय: ${job.shiftTime}. नियोक्ता: ${job.employer}.`;
+  }
+  return `${title}. Pay ${job.wage} rupees ${job.wageUnit}, ${job.paymentMode}. Location: ${job.location}. Timing: ${job.shiftTime}. Employer: ${job.employer}.`;
+}
+
+async function getUserPhoneByChatId(chatId: string): Promise<{ name: string; phone: string; lang?: SupportedLang } | null> {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  try {
+    const { data } = await supabase
+      .from('users')
+      .select('name, phone, preferred_lang')
+      .eq('telegram_chat_id', chatId)
+      .limit(1)
+      .maybeSingle();
+    if (data) {
+      return {
+        name: String(data.name || ''),
+        phone: String(data.phone || ''),
+        lang: data.preferred_lang ? normalizeLangCode(String(data.preferred_lang)) : undefined,
+      };
+    }
+  } catch {
+    // Column might not exist yet if schema hasn't been re-run
+  }
+  return null;
+}
+
+async function sendWelcome(token: string, chatId: string | number, lang: SupportedLang) {
+  const msg =
+    lang === 'kn'
+      ? '🙏 *KELSAಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ!*\n\nನೀವು ಟೈಪ್ ಮಾಡದೆ **ಧ್ವನಿ ಸಂದೇಶ (Voice Note)** ಕಳುಹಿಸಿ ಹತ್ತಿರದ ಕೆಲಸಗಳನ್ನು ಹುಡುಕಬಹುದು ಅಥವಾ ಕೆಲಸಗಾರರನ್ನು ನೇಮಿಸಬಹುದು.\n\nಉದಾ: *"ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಕೆಲಸ ಬೇಕು"*, *"ಪ್ಲಂಬರ್ 800 ರೂಪಾಯಿ"*\n\nಕೆಳಗಿನ **📱 Share Phone Number** ಒತ್ತಿ ನಿಮ್ಮ ಖಾತೆ ಲಿಂಕ್ ಮಾಡಿ:'
+      : lang === 'hi'
+      ? '🙏 *KELSAमित्र में आपका स्वागत है!*\n\nबिना टाइप किए **वॉइस नोट (Voice Note)** भेजकर अपने पास का काम खोजें या कामगार रखें।\n\nउदाहरण: *"इलेक्ट्रीशियन काम चाहिए"*, *"प्लंबर 800 रुपये"*\n\nनीचे **📱 Share Phone Number** दबाकर अपना नंबर जोड़ें:'
+      : '🙏 *Welcome to KELSA Mitra!*\n\nNo typing needed — just hold the mic and send a **Voice Note** in Kannada, Hindi, or English to find nearby shifts or post a job.\n\nTry saying: *"Electrician near Chickpet"*, *"Plumber above 800"*\n\nTap **📱 Share Phone Number** below to link your account in 1 tap:';
+
+  await tgCall(token, 'sendMessage', {
+    chat_id: chatId,
+    text: msg,
+    parse_mode: 'Markdown',
+    reply_markup: getMainReplyKeyboard(),
+  });
+
+  await tgCall(token, 'sendMessage', {
+    chat_id: chatId,
+    text: 'Choose voice language / ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ / भाषा चुनें:',
+    reply_markup: getLanguageInlineKeyboard(),
+  });
+
+  const spoken =
+    lang === 'kn'
+      ? 'ನಮಸ್ಕಾರ! ಕೆಲಸ ಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ. ಮೈಕ್ ಬಟನ್ ಒತ್ತಿ ನಿಮ್ಮ ಕೆಲಸದ ಬಗ್ಗೆ ಮಾತನಾಡಿ, ನಾನು ತಕ್ಷಣ ಹತ್ತಿರದ ಕೆಲಸಗಳನ್ನು ತಿಳಿಸುತ್ತೇನೆ.'
+      : lang === 'hi'
+      ? 'नमस्ते! केलसा मित्र में स्वागत है। माइक दबाकर बोलिए कि आपको कौन सा काम चाहिए।'
+      : 'Namaskara! Welcome to KELSA Mitra. Hold the mic button and tell me what work you need, and I will find nearby jobs for you.';
+
+  await tgSendVoiceReply(token, chatId, spoken, lang);
+}
+
+async function handleSearchAndSendJobs(
+  token: string,
+  chatId: string | number,
+  queryText: string,
+  lang: SupportedLang
+) {
+  const { skill, area, minWage } = parseTelegramIntent(queryText, 'search');
+  const allJobs = await fetchMergedJobs();
+
+  const matches = allJobs.filter((job) => {
+    if (skill) {
+      const hay = `${job.titleEnglish} ${job.titleKannada} ${job.titleHindi} ${job.category} ${job.description}`.toLowerCase();
+      const syns = SKILL_SYNONYMS[skill] || [skill];
+      if (!syns.some((kw) => hay.includes(kw))) return false;
+    }
+    if (area) {
+      const areaHay = `${job.location} ${job.areaTag}`.toLowerCase();
+      if (!areaHay.includes(area.toLowerCase())) return false;
+    }
+    if (minWage && job.wage < minWage) return false;
+    return true;
+  });
+
+  const topJobs = (matches.length > 0 ? matches : allJobs).slice(0, 3);
+  const header =
+    matches.length > 0
+      ? lang === 'kn'
+        ? `✅ *${matches.length} ಹತ್ತಿರದ ಕೆಲಸಗಳು ಸಿಕ್ಕಿವೆ:*`
+        : lang === 'hi'
+        ? `✅ *${matches.length} नजदीकी काम मिले हैं:*`
+        : `✅ *Found ${matches.length} matching jobs:*`
+      : lang === 'kn'
+      ? 'ನಿಖರವಾದ ಪಂದ್ಯ ಸಿಗಲಿಲ್ಲ, ಹತ್ತಿರದ ಲಭ್ಯವಿರುವ ಕೆಲಸಗಳು ಇಲ್ಲಿವೆ:'
+      : lang === 'hi'
+      ? 'सीधा मैच नहीं मिला, पास के उपलब्ध काम देखें:'
+      : 'No exact filter match — here are top nearby shifts available now:';
+
+  await tgCall(token, 'sendMessage', {
+    chat_id: chatId,
+    text: header,
+    parse_mode: 'Markdown',
+  });
+
+  for (const job of topJobs) {
+    const title = getJobTitleForLang(job, lang);
+    const card = [
+      `💼 *${title}*`,
+      `💰 *₹${job.wage}${job.wageUnit}* · ${job.paymentMode}`,
+      `📍 ${job.location} (${job.distanceKm} km)`,
+      `🕒 ${job.shiftTime} · ${job.slotsLeft} spot(s)`,
+      `🏢 ${job.employer}`,
+    ].join('\n');
+
+    await tgCall(token, 'sendMessage', {
+      chat_id: chatId,
+      text: card,
+      parse_mode: 'Markdown',
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: '✅ Apply / Book', callback_data: `apply:${job.id}` },
+            { text: '🔊 Listen', callback_data: `listen:${job.id}` },
+            { text: '📞 Call Owner', callback_data: `call:${job.id}` },
+          ],
+        ],
+      },
+    });
+  }
+
+  if (topJobs.length > 0) {
+    const voiceSummary = formatJobSpokenSummary(topJobs[0], lang);
+    await tgSendVoiceReply(token, chatId, voiceSummary, lang);
+  }
+}
+
+async function handleCreateJobFromTelegram(
+  token: string,
+  chatId: string | number,
+  rawText: string,
+  lang: SupportedLang,
+  senderName: string
+) {
+  const { skill, area, minWage, headcount } = parseTelegramIntent(rawText, 'post');
+  const title = skill ? `${skill.charAt(0).toUpperCase() + skill.slice(1)} Needed` : rawText.slice(0, 60);
+  const jobArea = area || 'B.H. Road Main Market';
+  const wage = minWage || 750;
+  const linkedUser = await getUserPhoneByChatId(String(chatId));
+  const employerName = linkedUser?.name || senderName || 'Local Business';
+  const employerPhone = linkedUser?.phone ? `+91 ${linkedUser.phone}` : '+91 98450 55443';
+
+  const supabase = getSupabase();
+  let createdId = `tg-${Date.now()}`;
+
+  if (supabase) {
+    try {
+      const { data } = await supabase
+        .from('jobs')
+        .insert({
+          title,
+          title_kannada: title,
+          title_hindi: title,
+          title_english: title,
+          category: 'General',
+          wage,
+          wage_unit: '/day',
+          shift_time: 'Today · Immediate Start',
+          workers_count: headcount,
+          slots_left: headcount,
+          area: jobArea,
+          location: jobArea,
+          area_tag: area || 'B.H. Road',
+          employer_name: employerName,
+          employer: employerName,
+          owner_name: employerName,
+          employer_phone: employerPhone,
+          phone: employerPhone,
+          payment_mode: 'Evening UPI',
+          status: 'open',
+          description: `${headcount} worker(s) needed in ${jobArea}. Posted via Telegram Bot.`,
+          description_kannada: `${jobArea} ಬಳಿ ${headcount} ಕೆಲಸಗಾರರು ಬೇಕಾಗಿದ್ದಾರೆ. ದಿನಕ್ಕೆ ₹${wage}.`,
+        })
+        .select('id')
+        .single();
+      if (data?.id) createdId = String(data.id);
+    } catch {
+      // Ignore fallback error
+    }
+  }
+
+  chatModeStore.set(String(chatId), 'search');
+
+  const replyText =
+    lang === 'kn'
+      ? `✅ *ಕೆಲಸ ಪ್ರಕಟಿಸಲಾಗಿದೆ!*\n\n💼 ${title}\n💰 ₹${wage}/day\n📍 ${jobArea}\n👥 ${headcount} ಕೆಲಸಗಾರರು`
+      : lang === 'hi'
+      ? `✅ *काम पोस्ट हो गया है!*\n\n💼 ${title}\n💰 ₹${wage}/दिन\n📍 ${jobArea}\n👥 ${headcount} कामगार`
+      : `✅ *Job Posted Live!*\n\n💼 ${title}\n💰 ₹${wage}/day\n📍 ${jobArea}\n👥 ${headcount} worker(s)\n\nIt is now visible on KELSA Mitra web & Telegram.`;
+
+  await tgCall(token, 'sendMessage', {
+    chat_id: chatId,
+    text: replyText,
+    parse_mode: 'Markdown',
+    reply_markup: {
+      inline_keyboard: [[{ text: '🔊 Listen Confirmation', callback_data: `listen:${createdId}` }]],
+    },
+  });
+
+  const spoken =
+    lang === 'kn'
+      ? `${jobArea} ನಲ್ಲಿ ದಿನಕ್ಕೆ ${wage} ರೂಪಾಯಿ ಸಂಬಳದ ${title} ಕೆಲಸ ಪ್ರಕಟಿಸಲಾಗಿದೆ.`
+      : lang === 'hi'
+      ? `${jobArea} में ${wage} रुपये प्रति दिन का ${title} काम पोस्ट हो गया है।`
+      : `Posted ${title} in ${jobArea} at ${wage} rupees per day.`;
+  await tgSendVoiceReply(token, chatId, spoken, lang);
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.method !== 'POST') {
+    res.status(200).json({ ok: true, service: 'KELSA Mitra Telegram Webhook' });
+    return;
+  }
+
+  const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  if (!token) {
+    res.status(503).json({ ok: false, error: 'TELEGRAM_BOT_TOKEN is not configured.' });
+    return;
+  }
+
+  const expectedSecret = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+  if (expectedSecret) {
+    const headerVal = req.headers?.['x-telegram-bot-api-secret-token'];
+    const actual = Array.isArray(headerVal) ? headerVal[0] : headerVal;
+    if (actual !== expectedSecret) {
+      res.status(401).json({ ok: false, error: 'Invalid Telegram webhook secret.' });
+      return;
+    }
+  }
+
+  const update = parseBody(req.body);
+
+  try {
+    // 1. Handle Inline Button Callbacks
+    const callback = update.callback_query as Record<string, unknown> | undefined;
+    if (callback) {
+      const callbackId = String(callback.id || '');
+      const data = String(callback.data || '');
+      const msg = callback.message as Record<string, unknown> | undefined;
+      const chat = msg?.chat as Record<string, unknown> | undefined;
+      const chatId = chat?.id ? String(chat.id) : '';
+
+      await tgCall(token, 'answerCallbackQuery', { callback_query_id: callbackId });
+      if (!chatId) {
+        res.status(200).json({ ok: true });
+        return;
+      }
+
+      const linked = await getUserPhoneByChatId(chatId);
+      const lang = chatLangStore.get(chatId) || linked?.lang || 'kn';
+
+      if (data.startsWith('lang:')) {
+        const nextLang = normalizeLangCode(data.slice(5));
+        chatLangStore.set(chatId, nextLang);
+        const supabase = getSupabase();
+        if (supabase) {
+          try {
+            await supabase
+              .from('users')
+              .update({ preferred_lang: nextLang })
+              .eq('telegram_chat_id', chatId);
+          } catch {
+            // Ignore if schema column missing
+          }
+        }
+        const confirmText =
+          nextLang === 'kn'
+            ? '✅ ಕನ್ನಡ ಭಾಷೆ ಆಯ್ಕೆಯಾಗಿದೆ! ಈಗ ಮೈಕ್ ಒತ್ತಿ ನಿಮಗೆ ಬೇಕಾದ ಕೆಲಸವನ್ನು ಹೇಳಿ.'
+            : nextLang === 'hi'
+            ? '✅ हिंदी भाषा चुनी गई है! अब माइक दबाकर बोलें कि आपको कौन सा काम चाहिए।'
+            : '✅ English selected! Hold the mic button and tell me what work you are looking for.';
+        await tgCall(token, 'sendMessage', { chat_id: chatId, text: confirmText });
+        await tgSendVoiceReply(token, chatId, confirmText.replace('✅ ', ''), nextLang);
+      } else if (data.startsWith('listen:')) {
+        const jobId = data.slice(7);
+        const jobs = await fetchMergedJobs();
+        const job = jobs.find((j) => j.id === jobId) || jobs[0];
+        if (job) {
+          const spoken = formatJobSpokenSummary(job, lang);
+          await tgSendVoiceReply(token, chatId, spoken, lang, getJobTitleForLang(job, lang));
+        }
+      } else if (data.startsWith('call:')) {
+        const jobId = data.slice(5);
+        const jobs = await fetchMergedJobs();
+        const job = jobs.find((j) => j.id === jobId);
+        if (job) {
+          await tgCall(token, 'sendMessage', {
+            chat_id: chatId,
+            text: `📞 *Direct Owner Contact*\n🏢 ${job.employer} (${job.ownerName})\n📱 ${job.phone}\n📍 ${job.location}`,
+            parse_mode: 'Markdown',
+          });
+        }
+      } else if (data.startsWith('apply:')) {
+        const jobId = data.slice(6);
+        const jobs = await fetchMergedJobs();
+        const job = jobs.find((j) => j.id === jobId);
+        if (job) {
+          const supabase = getSupabase();
+          if (supabase) {
+            try {
+              await supabase.from('shift_applications').insert({
+                job_id: job.id,
+                worker_phone: linked?.phone || `tg-${chatId}`,
+                status: 'Shift Confirmed',
+              });
+            } catch {
+              // Ignore if non-UUID demo job ID
+            }
+          }
+          const confirmMsg =
+            lang === 'kn'
+              ? `✅ *ಶಿಫ್ಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ!*\n\n💼 ${getJobTitleForLang(job, lang)}\n🏢 ${job.employer}\n📞 ಮಾಲೀಕರ ನಂಬರ್: ${job.phone}\n🕒 ${job.shiftTime}`
+              : lang === 'hi'
+              ? `✅ *शिफ्ट कन्फर्म हो गई!*\n\n💼 ${getJobTitleForLang(job, lang)}\n🏢 ${job.employer}\n📞 मालिक का नंबर: ${job.phone}\n🕒 ${job.shiftTime}`
+              : `✅ *Shift Confirmed!*\n\n💼 ${job.titleEnglish}\n🏢 ${job.employer}\n📞 Call Owner: ${job.phone}\n🕒 ${job.shiftTime}`;
+          await tgCall(token, 'sendMessage', {
+            chat_id: chatId,
+            text: confirmMsg,
+            parse_mode: 'Markdown',
+          });
+          const spoken =
+            lang === 'kn'
+              ? `ನಿಮ್ಮ ಶಿಫ್ಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಮಾಲೀಕರಾದ ${job.employer} ಅವರಿಗೆ ಕರೆ ಮಾಡಿ.`
+              : lang === 'hi'
+              ? `आपकी शिफ्ट कन्फर्म हो गई है। नियोक्ता ${job.employer} को कॉल करें।`
+              : `Your shift is confirmed for ${job.titleEnglish}. Please call ${job.employer}.`;
+          await tgSendVoiceReply(token, chatId, spoken, lang);
+        }
+      }
+
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    // 2. Handle Standard Messages (Text, Contact, Voice)
+    const message = update.message as Record<string, unknown> | undefined;
+    if (!message) {
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    const chat = message.chat as Record<string, unknown> | undefined;
+    const from = message.from as Record<string, unknown> | undefined;
+    const chatId = chat?.id ? String(chat.id) : '';
+    if (!chatId) {
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    const senderName = `${String(from?.first_name || '')} ${String(from?.last_name || '')}`.trim() || 'Telegram User';
+    const linked = await getUserPhoneByChatId(chatId);
+    let lang = chatLangStore.get(chatId) || linked?.lang || 'kn';
+
+    // 2A. Shared Phone Contact (1-Tap Registration)
+    const contact = message.contact as Record<string, unknown> | undefined;
+    if (contact && contact.phone_number) {
+      const cleanDigits = String(contact.phone_number).replace(/\D/g, '').slice(-10);
+      const contactName =
+        `${String(contact.first_name || '')} ${String(contact.last_name || '')}`.trim() || senderName;
+      const supabase = getSupabase();
+      if (supabase && cleanDigits.length === 10) {
+        try {
+          const { error } = await supabase
+            .from('users')
+            .upsert(
+              {
+                name: contactName,
+                phone: cleanDigits,
+                role: 'worker',
+                telegram_chat_id: chatId,
+                preferred_lang: lang,
+              },
+              { onConflict: 'phone' }
+            );
+          if (error) {
+            await supabase
+              .from('users')
+              .upsert({ name: contactName, phone: cleanDigits, role: 'worker' }, { onConflict: 'phone' });
+          }
+        } catch {
+          // Ignore DB error
+        }
+      }
+
+      const linkedMsg =
+        lang === 'kn'
+          ? `✅ ಧನ್ಯವಾದಗಳು *${contactName}*! ನಿಮ್ಮ ನಂಬರ್ (+91 ${cleanDigits}) ಲಿಂಕ್ ಆಗಿದೆ. ಈಗ ಮೈಕ್ ಒತ್ತಿ ಬೇಕಾದ ಕೆಲಸವನ್ನು ಹೇಳಿ.`
+          : lang === 'hi'
+          ? `✅ धन्यवाद *${contactName}*! आपका नंबर (+91 ${cleanDigits}) जुड़ गया है। अब माइक दबाकर काम बताएं।`
+          : `✅ Verified *${contactName}* (+91 ${cleanDigits})! Now send a voice note or type a job to search nearby shifts.`;
+
+      await tgCall(token, 'sendMessage', {
+        chat_id: chatId,
+        text: linkedMsg,
+        parse_mode: 'Markdown',
+        reply_markup: getMainReplyKeyboard(),
+      });
+      await tgSendVoiceReply(token, chatId, linkedMsg.replace(/\*/g, '').replace('✅ ', ''), lang);
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    // 2B. Voice Note Message (ElevenLabs Scribe v2 -> Match Jobs / Post Job -> ElevenLabs v3 Voice Reply)
+    const voice = (message.voice || message.audio) as Record<string, unknown> | undefined;
+    if (voice && voice.file_id) {
+      await tgCall(token, 'sendChatAction', { chat_id: chatId, action: 'typing' });
+      const stt = await transcribeTelegramAudioWithElevenLabs(token, String(voice.file_id));
+      if (!stt || !stt.transcript) {
+        await tgCall(token, 'sendMessage', {
+          chat_id: chatId,
+          text: '🎙️ Sorry, I could not hear that clearly. Please speak again or type what job you want (e.g. Electrician, Plumber).',
+        });
+        res.status(200).json({ ok: true });
+        return;
+      }
+
+      lang = chatLangStore.get(chatId) || stt.lang || 'kn';
+      chatLangStore.set(chatId, lang);
+
+      await tgCall(token, 'sendMessage', {
+        chat_id: chatId,
+        text: `🎙️ *Heard:* "${stt.transcript}"`,
+        parse_mode: 'Markdown',
+      });
+
+      const currentMode = chatModeStore.get(chatId);
+      const { isPosting } = parseTelegramIntent(stt.transcript, currentMode);
+      if (isPosting) {
+        await handleCreateJobFromTelegram(token, chatId, stt.transcript, lang, senderName);
+      } else {
+        await handleSearchAndSendJobs(token, chatId, stt.transcript, lang);
+      }
+
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    // 2C. Text Messages & Quick Menu Buttons
+    const text = typeof message.text === 'string' ? message.text.trim() : '';
+    if (!text) {
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    const lower = text.toLowerCase();
+    if (lower === '/start' || lower === '/help' || lower === 'hi' || lower === 'hello' || lower === 'namaskara' || text === 'ನಮಸ್ಕಾರ') {
+      chatModeStore.set(chatId, 'search');
+      await sendWelcome(token, chatId, lang);
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    if (text === '🌐 Language' || lower === '/language') {
+      await tgCall(token, 'sendMessage', {
+        chat_id: chatId,
+        text: 'Choose voice language / ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ / भाषा चुनें:',
+        reply_markup: getLanguageInlineKeyboard(),
+      });
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    if (text === '🔍 Find Jobs' || text === '📋 All Jobs' || lower === '/jobs') {
+      chatModeStore.set(chatId, 'search');
+      await handleSearchAndSendJobs(token, chatId, '', lang);
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    if (text === '📢 Post Job' || lower === '/post') {
+      chatModeStore.set(chatId, 'post');
+      const prompt =
+        lang === 'kn'
+          ? '📢 *ಕೆಲಸ ಪೋಸ್ಟ್ ಮಾಡಿ:* ಮೈಕ್ ಒತ್ತಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ — ಉದಾ: *"ಚಿಕ್ಕಪೇಟೆಯಲ್ಲಿ 2 ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಬೇಕು, 900 ರೂಪಾಯಿ"*'
+          : lang === 'hi'
+          ? '📢 *काम पोस्ट करें:* माइक दबाकर बोलें या लिखें — उदा: *"चिकपेट में 2 इलेक्ट्रीशियन चाहिए, 900 रुपये"*'
+          : '📢 *Post a Job:* Send a voice note or type details — e.g. *"Need 2 electricians in Chickpet at ₹900/day"*';
+      await tgCall(token, 'sendMessage', {
+        chat_id: chatId,
+        text: prompt,
+        parse_mode: 'Markdown',
+      });
+      await tgSendVoiceReply(token, chatId, prompt.replace(/[*📢]/g, ''), lang);
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    lang = detectLanguageHintFromText(text, lang);
+    chatLangStore.set(chatId, lang);
+    const currentMode = chatModeStore.get(chatId);
+    const { isPosting } = parseTelegramIntent(text, currentMode);
+    if (isPosting) {
+      await handleCreateJobFromTelegram(token, chatId, text, lang, senderName);
+    } else {
+      await handleSearchAndSendJobs(token, chatId, text, lang);
+    }
+
+    res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('Telegram webhook error:', err);
+    res.status(200).json({ ok: true });
+  }
+}

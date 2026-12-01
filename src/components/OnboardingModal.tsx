@@ -21,9 +21,10 @@ import {
   VoiceProvider,
   MicRecordingSession,
   extractSpokenPhoneDigits,
-  speakWithSarvamOrFallback,
-  startSarvamMicCapture,
-  transcribeAudioWithSarvam,
+  parseOneShotVoiceOnboarding,
+  speakWithVoiceOrFallback,
+  startVoiceMicCapture,
+  transcribeAudioWithVoice,
   stopBrowserSpeech,
 } from '../services/voiceService';
 import { UserAccount, findUserByPhone } from '../services/supabaseService';
@@ -33,7 +34,7 @@ interface OnboardingModalProps {
   isOpen: boolean;
   lang: SupportedLang;
   currentUser: UserAccount | null;
-  sarvamConfigured: boolean;
+  voiceConfigured: boolean;
   onClose: () => void;
   onSaveUser: (params: {
     name: string;
@@ -151,6 +152,12 @@ function detectAreaFromSpeech(text: string): string | null {
 function getAgentScripts(lang: SupportedLang) {
   if (lang === 'kn') {
     return {
+      oneShotAsk:
+        'ನಮಸ್ಕಾರ! ಕೆಲಸ ಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ. ನಿಮ್ಮ ಹೆಸರು, ಹತ್ತು ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಏರಿಯಾ ಮತ್ತು ಯಾವ ಕೆಲಸ ಮಾಡುತ್ತೀರಿ ಎಂದು ಒಂದೇ ಬಾರಿಗೆ ಹೇಳಿ.',
+      oneShotConfirm: (n: string, p: string) =>
+        n && p.length === 10
+          ? `ಧನ್ಯವಾದಗಳು ${n}! ನಿಮ್ಮ ವಿವರಗಳು ಮತ್ತು ನಂಬರ್ ಸಿಕ್ಕಿವೆ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಪರಿಶೀಲಿಸಿ ದೃಢೀಕರಿಸಿ.`
+          : `ನಿಮ್ಮ ಮಾತು ಕೇಳಿಸಿದೆ. ದಯವಿಟ್ಟು ಕಾಣಿಸುತ್ತಿರುವ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.`,
       greetRole:
         'ನಮಸ್ಕಾರ! ಕೆಲಸ ಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ. ನಿಮಗೆ ಕೆಲಸ ಬೇಕಾ, ಅಥವಾ ಕೆಲಸಗಾರರು ಬೇಕಾ?',
       askName: (r: 'worker' | 'employer') =>
@@ -173,6 +180,12 @@ function getAgentScripts(lang: SupportedLang) {
   }
   if (lang === 'hi') {
     return {
+      oneShotAsk:
+        'नमस्ते! केलसा मित्र में स्वागत है। अपना नाम, दस अंकों का मोबाइल नंबर, इलाका और अपना काम एक साथ बोलें।',
+      oneShotConfirm: (n: string, p: string) =>
+        n && p.length === 10
+          ? `धन्यवाद ${n}! आपकी सारी जानकारी भर दी गई है। कृपया नीचे देखकर कन्फर्म करें।`
+          : 'आपकी आवाज मिल गई है। कृपया नीचे दिखे विवरण जांच लें।',
       greetRole:
         'नमस्ते! केलसा मित्र में आपका स्वागत है। क्या आपको काम चाहिए, या कामगार रखने हैं?',
       askName: (r: 'worker' | 'employer') =>
@@ -194,6 +207,12 @@ function getAgentScripts(lang: SupportedLang) {
     };
   }
   return {
+    oneShotAsk:
+      'Namaskara! Welcome to KELSA Mitra. In one sentence, tell me your name, 10-digit mobile number, area, and your work or if you are hiring.',
+    oneShotConfirm: (n: string, p: string) =>
+      n && p.length === 10
+        ? `Got it ${n}! I filled all your details below. Review and tap Confirm to sign in.`
+        : 'Got your voice response! Please review or complete the details shown below.',
     greetRole:
       'Namaskara! Welcome to KELSA Mitra. Are you looking for work, or hiring workers?',
     askName: (r: 'worker' | 'employer') =>
@@ -219,7 +238,7 @@ export default function OnboardingModal({
   isOpen,
   lang,
   currentUser,
-  sarvamConfigured,
+  voiceConfigured,
   onClose,
   onSaveUser,
   onExistingUserLogin,
@@ -239,14 +258,16 @@ export default function OnboardingModal({
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginListening, setLoginListening] = useState(false);
 
-  // Continuous Conversational Q&A vs Existing User Login vs Manual Form
+  // Express 1-Shot Live Voice vs Step-by-Step Q&A vs Existing User Login vs Manual Form
   const [mode, setMode] = useState<'qa' | 'login' | 'manual'>('qa');
+  const [qaStyle, setQaStyle] = useState<'oneshot' | 'stepwise'>('oneshot');
+  const [oneShotExtracted, setOneShotExtracted] = useState(false);
   const [qaStep, setQaStep] = useState<QaStep>('role');
   const [qaPhase, setQaPhase] = useState<QaPhase>('idle');
   const [qaMessages, setQaMessages] = useState<QaMessage[]>([]);
   const [manualEntryValue, setManualEntryValue] = useState('');
   const [activeProvider, setActiveProvider] = useState<VoiceProvider>(
-    sarvamConfigured ? 'sarvam' : 'builtin'
+    voiceConfigured ? 'elevenlabs' : 'builtin'
   );
 
   const cancelSignalRef = useRef<{ cancelled: boolean }>({ cancelled: false });
@@ -260,7 +281,7 @@ export default function OnboardingModal({
   const areaRef = useRef(area);
   const tradeRef = useRef(tradeOrBusiness);
   const langRef = useRef(lang);
-  const sarvamConfiguredRef = useRef(sarvamConfigured);
+  const voiceConfiguredRef = useRef(voiceConfigured);
 
   useEffect(() => {
     roleRef.current = role;
@@ -269,12 +290,12 @@ export default function OnboardingModal({
     areaRef.current = area;
     tradeRef.current = tradeOrBusiness;
     langRef.current = lang;
-    sarvamConfiguredRef.current = sarvamConfigured;
-  }, [role, name, phone, area, tradeOrBusiness, lang, sarvamConfigured]);
+    voiceConfiguredRef.current = voiceConfigured;
+  }, [role, name, phone, area, tradeOrBusiness, lang, voiceConfigured]);
 
   useEffect(() => {
-    setActiveProvider(sarvamConfigured ? 'sarvam' : 'builtin');
-  }, [sarvamConfigured]);
+    setActiveProvider(voiceConfigured ? 'elevenlabs' : 'builtin');
+  }, [voiceConfigured]);
 
   useEffect(() => {
     if (currentUser) {
@@ -293,6 +314,7 @@ export default function OnboardingModal({
     setError('');
     setMicPermissionBlocked(false);
     setQaMessages([]);
+    setOneShotExtracted(false);
     setQaStep('role');
     setQaPhase('idle');
     setManualEntryValue('');
@@ -353,14 +375,14 @@ export default function OnboardingModal({
     if (cancelSignalRef.current.cancelled) return;
     setQaPhase('speaking');
     const msgId = `agent-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-    const initialProvider: VoiceProvider = sarvamConfiguredRef.current ? 'sarvam' : 'builtin';
+    const initialProvider: VoiceProvider = voiceConfiguredRef.current ? 'elevenlabs' : 'builtin';
 
     setQaMessages((prev) => [
       ...prev,
       { id: msgId, sender: 'agent', text, provider: initialProvider },
     ]);
 
-    const result = await speakWithSarvamOrFallback(
+    const result = await speakWithVoiceOrFallback(
       text,
       langRef.current,
       cancelSignalRef.current
@@ -451,18 +473,21 @@ export default function OnboardingModal({
     }
   };
 
-  const listenForAnswer = (onTranscript: (transcript: string) => void) => {
+  const listenForAnswer = (
+    onTranscript: (transcript: string) => void,
+    timing?: { maxDurationMs?: number; silenceDurationMs?: number }
+  ) => {
     if (cancelSignalRef.current.cancelled) return;
 
-    if (!sarvamConfiguredRef.current) {
+    if (!voiceConfiguredRef.current) {
       listenWithBrowserFallback(onTranscript);
       return;
     }
 
     setMicPermissionBlocked(false);
-    micSessionRef.current = startSarvamMicCapture({
-      maxDurationMs: 8500,
-      silenceDurationMs: 1500,
+    micSessionRef.current = startVoiceMicCapture({
+      maxDurationMs: timing?.maxDurationMs ?? 8500,
+      silenceDurationMs: timing?.silenceDurationMs ?? 1500,
       onStatusChange: (phase) => {
         if (!cancelSignalRef.current.cancelled) {
           setQaPhase(phase);
@@ -471,12 +496,12 @@ export default function OnboardingModal({
       onAudioCaptured: async (blob) => {
         if (cancelSignalRef.current.cancelled) return;
         setQaPhase('transcribing');
-        const res = await transcribeAudioWithSarvam(blob, langRef.current);
+        const res = await transcribeAudioWithVoice(blob, langRef.current);
         if (cancelSignalRef.current.cancelled) return;
 
         if (res.transcript) {
-          setActiveProvider('sarvam');
-          pushMessage('user', res.transcript, 'sarvam');
+          setActiveProvider('elevenlabs');
+          pushMessage('user', res.transcript, 'elevenlabs');
           onTranscript(res.transcript);
         } else {
           setQaPhase('idle');
@@ -674,13 +699,70 @@ export default function OnboardingModal({
     }
   };
 
+  const handleOneShotTranscript = async (spoken: string) => {
+    const parsed = parseOneShotVoiceOnboarding(spoken);
+    setRole(parsed.role);
+    roleRef.current = parsed.role;
+    if (parsed.name) {
+      setName(parsed.name);
+      nameRef.current = parsed.name;
+    }
+    if (parsed.phone) {
+      setPhone(parsed.phone);
+      phoneRef.current = parsed.phone;
+    }
+    setArea(parsed.area);
+    areaRef.current = parsed.area;
+    setTradeOrBusiness(parsed.tradeOrBusiness);
+    tradeRef.current = parsed.tradeOrBusiness;
+    setOneShotExtracted(true);
+    setQaPhase('idle');
+
+    const scripts = getAgentScripts(langRef.current);
+    if (parsed.phone.length === 10) {
+      const existing = await findUserByPhone(parsed.phone);
+      if (existing) {
+        setQaStep('saving');
+        setQaPhase('done');
+        onExistingUserLogin(existing);
+        await speakAndThen(scripts.welcomeBack(existing.name), () => {
+          setQaPhase('done');
+        });
+        return;
+      }
+    }
+
+    await speakAndThen(scripts.oneShotConfirm(parsed.name, parsed.phone), () => {
+      setQaPhase('idle');
+    });
+  };
+
+  const runOneShotFlow = () => {
+    setOneShotExtracted(false);
+    setError('');
+    const scripts = getAgentScripts(langRef.current);
+    speakAndThen(scripts.oneShotAsk, () => {
+      listenForAnswer(
+        (spoken) => {
+          handleOneShotTranscript(spoken);
+        },
+        { maxDurationMs: 14000, silenceDurationMs: 2200 }
+      );
+    });
+  };
+
   const handleStartContinuousQa = () => {
     stopAllAudio();
     cancelSignalRef.current = { cancelled: false };
     setQaMessages([]);
+    setOneShotExtracted(false);
     setError('');
     setMicPermissionBlocked(false);
-    runRoleStep();
+    if (qaStyle === 'oneshot') {
+      runOneShotFlow();
+    } else {
+      runRoleStep();
+    }
   };
 
   const handleTapSpeakCurrentStep = () => {
@@ -696,6 +778,17 @@ export default function OnboardingModal({
     cancelSignalRef.current = { cancelled: false };
     stopBrowserSpeech();
     setError('');
+
+    if (qaStyle === 'oneshot') {
+      listenForAnswer(
+        (spoken) => {
+          handleOneShotTranscript(spoken);
+        },
+        { maxDurationMs: 14000, silenceDurationMs: 2200 }
+      );
+      return;
+    }
+
     if (qaStep === 'role') {
       listenForAnswer((spoken) => {
         handleRoleAnswer(detectRoleFromSpeech(spoken) || 'worker');
@@ -719,6 +812,11 @@ export default function OnboardingModal({
     const val = manualEntryValue.trim();
     if (!val) return;
     pushMessage('user', val);
+    setManualEntryValue('');
+    if (qaStyle === 'oneshot') {
+      handleOneShotTranscript(val);
+      return;
+    }
     if (qaStep === 'name') {
       handleNameAnswer(val);
     } else if (qaStep === 'phone') {
@@ -770,13 +868,13 @@ export default function OnboardingModal({
     cancelSignalRef.current = { cancelled: false };
     setLoginListening(true);
 
-    micSessionRef.current = startSarvamMicCapture({
+    micSessionRef.current = startVoiceMicCapture({
       maxDurationMs: 7000,
       silenceDurationMs: 1400,
       onAudioCaptured: async (blob) => {
         setLoginListening(false);
         setLoginBusy(true);
-        const res = await transcribeAudioWithSarvam(blob, langRef.current);
+        const res = await transcribeAudioWithVoice(blob, langRef.current);
         const digits = extractSpokenPhoneDigits(res.transcript || '');
         if (digits.length === 10) {
           setLoginPhone(digits);
@@ -834,7 +932,7 @@ export default function OnboardingModal({
     onClose();
   };
 
-  const isHdVoiceActive = activeProvider === 'sarvam' && sarvamConfigured;
+  const isHdVoiceActive = activeProvider === 'elevenlabs' && voiceConfigured;
 
   return (
     <AnimatePresence>
@@ -989,8 +1087,48 @@ export default function OnboardingModal({
               </button>
             </form>
           ) : mode === 'qa' ? (
-            /* ================= CONTINUOUS VOICE Q&A FLOW ================= */
-            <div className="space-y-4">
+            /* ================= LIVE 1-SHOT OR STEP-BY-STEP VOICE Q&A ================= */
+            <div className="space-y-3.5">
+              {/* Express 1-Shot vs Step-by-Step Switch */}
+              <div className="grid grid-cols-2 gap-1 bg-stone-100 p-1 rounded-xl text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopAllAudio();
+                    setQaStyle('oneshot');
+                    setQaMessages([]);
+                    setOneShotExtracted(false);
+                    setQaPhase('idle');
+                    setError('');
+                  }}
+                  className={`py-1.5 rounded-lg transition cursor-pointer ${
+                    qaStyle === 'oneshot'
+                      ? 'bg-white text-[#14171A] shadow-xs'
+                      : 'text-stone-500 hover:text-[#14171A]'
+                  }`}
+                >
+                  ⚡ Express 1-Shot Voice
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopAllAudio();
+                    setQaStyle('stepwise');
+                    setQaMessages([]);
+                    setOneShotExtracted(false);
+                    setQaPhase('idle');
+                    setError('');
+                  }}
+                  className={`py-1.5 rounded-lg transition cursor-pointer ${
+                    qaStyle === 'stepwise'
+                      ? 'bg-white text-[#14171A] shadow-xs'
+                      : 'text-stone-500 hover:text-[#14171A]'
+                  }`}
+                >
+                  Step-by-Step Q&A
+                </button>
+              </div>
+
               {/* Top Rectangular Status Box: GREEN when HD Voice is active, GREY when Standard Voice */}
               <div
                 className={`rounded-2xl p-4 space-y-3 text-white transition-colors border ${
@@ -1038,17 +1176,21 @@ export default function OnboardingModal({
                         {qaPhase === 'speaking'
                           ? 'Voice assistant is speaking...'
                           : qaPhase === 'listening'
-                          ? 'Listening — speak now (tap Done when finished)...'
+                          ? 'Listening — speak everything in one sentence...'
                           : qaPhase === 'transcribing'
-                          ? 'Processing your answer...'
+                          ? 'Extracting all details...'
                           : qaPhase === 'done'
                           ? 'Account Verified & Ready!'
+                          : qaStyle === 'oneshot'
+                          ? '1-Shot Live Voice Sign-In'
                           : qaMessages.length === 0
                           ? 'Tap Start for Guided Voice Q&A'
                           : 'Tap Mic to answer or use quick buttons'}
                       </p>
-                      <p className="text-[11px] text-white/80">
-                        Role → Name → Phone Verify → Area & Work
+                      <p className="text-[11px] text-white/85">
+                        {qaStyle === 'oneshot'
+                          ? 'Say Name + Mobile + Area + Skill in one go'
+                          : 'Role → Name → Phone Verify → Area & Work'}
                       </p>
                     </div>
                   </div>
@@ -1058,8 +1200,8 @@ export default function OnboardingModal({
                       type="button"
                       onClick={handleStartContinuousQa}
                       className="p-2 rounded-xl bg-black/25 hover:bg-black/40 text-white cursor-pointer"
-                      title="Restart Q&A"
-                      aria-label="Restart Q&A"
+                      title="Restart Voice Sign-In"
+                      aria-label="Restart Voice Sign-In"
                     >
                       <RotateCcw className="w-4 h-4" />
                     </button>
@@ -1075,7 +1217,13 @@ export default function OnboardingModal({
                   >
                     <Mic className="w-5 h-5" />
                     <span>
-                      {lang === 'kn'
+                      {qaStyle === 'oneshot'
+                        ? lang === 'kn'
+                          ? 'ಒಂದೇ ಬಾರಿಗೆ ಮಾತನಾಡಿ (1-Shot Voice)'
+                          : lang === 'hi'
+                          ? 'एक साथ बोलकर साइन इन करें'
+                          : 'Tap & Speak All Details Once'
+                        : lang === 'kn'
                         ? 'ಪ್ರಾರಂಭಿಸಿ (Start Voice Q&A)'
                         : lang === 'hi'
                         ? 'शुरू करें (Start Voice Q&A)'
@@ -1100,6 +1248,8 @@ export default function OnboardingModal({
                           ? 'Done Speaking (Send)'
                           : qaPhase === 'transcribing'
                           ? 'Processing...'
+                          : qaStyle === 'oneshot'
+                          ? 'Re-speak Details'
                           : 'Tap to Speak Answer'}
                       </span>
                     </button>
@@ -1112,18 +1262,28 @@ export default function OnboardingModal({
                     </button>
                   </div>
                 )}
+
+                {qaStyle === 'oneshot' && qaMessages.length === 0 && (
+                  <p className="text-[11px] text-white/90 bg-black/20 rounded-xl px-3 py-2 leading-relaxed">
+                    {lang === 'kn'
+                      ? 'ಉದಾ: “ನನ್ನ ಹೆಸರು ರವಿ, ನಂಬರ್ 9845012345, ಚಿಕ್ಕಪೇಟೆ ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಕೆಲಸ ಬೇಕು”'
+                      : lang === 'hi'
+                      ? 'उदा: “मेरा नाम रवि है, नंबर 9845012345, चिकपेट में इलेक्ट्रीशियन काम चाहिए”'
+                      : 'Example: “My name is Ravi, number 9845012345, electrician in Chickpet looking for work”'}
+                  </p>
+                )}
               </div>
 
               {/* Live Q&A Conversation Transcript */}
               {qaMessages.length > 0 && (
-                <div className="bg-[#FAF8F5] border border-stone-200 rounded-2xl p-3.5 max-h-48 overflow-y-auto space-y-2.5">
+                <div className="bg-[#FAF8F5] border border-stone-200 rounded-2xl p-3 max-h-36 overflow-y-auto space-y-2">
                   {qaMessages.map((m) => (
                     <div
                       key={m.id}
                       className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className={`max-w-[88%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
+                        className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
                           m.sender === 'user'
                             ? 'bg-[#14171A] text-white font-semibold'
                             : 'bg-white border border-stone-200 text-[#14171A] font-bold'
@@ -1132,10 +1292,10 @@ export default function OnboardingModal({
                         {m.sender === 'agent' && (
                           <span
                             className={`block text-[10px] font-extrabold mb-0.5 ${
-                              m.provider === 'sarvam' ? 'text-[#059669]' : 'text-stone-500'
+                              m.provider === 'elevenlabs' ? 'text-[#059669]' : 'text-stone-500'
                             }`}
                           >
-                            {m.provider === 'sarvam' ? 'HD Voice Assistant' : 'Standard Voice'}
+                            {m.provider === 'elevenlabs' ? 'HD Voice Assistant' : 'Standard Voice'}
                           </span>
                         )}
                         {m.text}
@@ -1146,8 +1306,85 @@ export default function OnboardingModal({
                 </div>
               )}
 
-              {/* Contextual One-Tap Controls for Current Step */}
-              {qaMessages.length > 0 && qaStep === 'role' && (
+              {/* Live Extracted All-Fields Card (Express 1-Shot Mode) */}
+              {qaStyle === 'oneshot' && oneShotExtracted && (
+                <form
+                  onSubmit={handleManualFormSubmit}
+                  className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-emerald-900 inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-[#059669]" />
+                      Extracted Details (Edit if needed)
+                    </span>
+                    <div className="inline-flex bg-white border border-emerald-200 rounded-lg p-0.5 text-[11px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setRole('worker')}
+                        className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                          role === 'worker' ? 'bg-[#EA580C] text-white' : 'text-stone-600'
+                        }`}
+                      >
+                        Worker
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRole('employer')}
+                        className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                          role === 'employer' ? 'bg-[#2563EB] text-white' : 'text-stone-600'
+                        }`}
+                      >
+                        Employer
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Full Name *"
+                      className="min-h-[38px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      placeholder="10-Digit Mobile *"
+                      className="min-h-[38px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    <input
+                      type="text"
+                      value={area}
+                      onChange={(e) => setArea(e.target.value)}
+                      placeholder="Area"
+                      className="min-h-[38px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    <input
+                      type="text"
+                      value={tradeOrBusiness}
+                      onChange={(e) => setTradeOrBusiness(e.target.value)}
+                      placeholder={role === 'employer' ? 'Business' : 'Skill / Trade'}
+                      className="min-h-[38px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="w-full min-h-[44px] bg-[#059669] hover:bg-emerald-700 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{saving ? 'Saving Account...' : 'Confirm & Sign In ✓'}</span>
+                  </button>
+                </form>
+              )}
+
+              {/* Contextual One-Tap Controls for Step-by-Step Mode */}
+              {qaStyle === 'stepwise' && qaMessages.length > 0 && qaStep === 'role' && (
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
@@ -1178,7 +1415,7 @@ export default function OnboardingModal({
                 </div>
               )}
 
-              {qaMessages.length > 0 && qaStep === 'verify_phone' && (
+              {qaStyle === 'stepwise' && qaMessages.length > 0 && qaStep === 'verify_phone' && (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
                   <p className="text-xs font-bold text-emerald-900">
                     Verify Mobile Number: <span className="text-sm font-extrabold tabular-nums">+91 {phone}</span>
@@ -1208,34 +1445,37 @@ export default function OnboardingModal({
                 </div>
               )}
 
-              {qaMessages.length > 0 &&
-                (qaStep === 'name' || qaStep === 'phone' || qaStep === 'details') && (
-                  <form onSubmit={handleManualStepSubmit} className="flex items-center gap-2">
-                    <input
-                      type={qaStep === 'phone' ? 'tel' : 'text'}
-                      inputMode={qaStep === 'phone' ? 'numeric' : 'text'}
-                      value={manualEntryValue}
-                      onChange={(e) => setManualEntryValue(e.target.value)}
-                      placeholder={
-                        qaStep === 'name'
-                          ? 'Or type name...'
-                          : qaStep === 'phone'
-                          ? 'Or type 10-digit number...'
-                          : 'Or type area & skill...'
-                      }
-                      className="flex-1 min-h-[42px] px-3.5 bg-[#FAF8F5] border border-stone-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
-                    <button
-                      type="submit"
-                      className="min-h-[42px] px-4 rounded-xl bg-[#14171A] text-white text-xs font-bold cursor-pointer"
-                    >
-                      Send
-                    </button>
-                  </form>
-                )}
+              {(qaStyle === 'oneshot' ||
+                (qaMessages.length > 0 &&
+                  (qaStep === 'name' || qaStep === 'phone' || qaStep === 'details'))) && (
+                <form onSubmit={handleManualStepSubmit} className="flex items-center gap-2">
+                  <input
+                    type={qaStyle === 'stepwise' && qaStep === 'phone' ? 'tel' : 'text'}
+                    inputMode={qaStyle === 'stepwise' && qaStep === 'phone' ? 'numeric' : 'text'}
+                    value={manualEntryValue}
+                    onChange={(e) => setManualEntryValue(e.target.value)}
+                    placeholder={
+                      qaStyle === 'oneshot'
+                        ? 'Or type all in one line (Name, 10-digit phone, area, skill)...'
+                        : qaStep === 'name'
+                        ? 'Or type name...'
+                        : qaStep === 'phone'
+                        ? 'Or type 10-digit number...'
+                        : 'Or type area & skill...'
+                    }
+                    className="flex-1 min-h-[42px] px-3.5 bg-[#FAF8F5] border border-stone-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[42px] px-4 rounded-xl bg-[#14171A] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Fill
+                  </button>
+                </form>
+              )}
 
-              {/* Collected Live Summary Strip */}
-              {(name || phone) && (
+              {/* Collected Live Summary Strip (Step-by-step mode) */}
+              {qaStyle === 'stepwise' && (name || phone) && (
                 <div className="bg-stone-100/80 rounded-xl px-3.5 py-2.5 text-[11px] text-stone-700 flex flex-wrap gap-x-3 gap-y-1">
                   <span>Role: <strong className="text-[#14171A]">{role}</strong></span>
                   {name && <span>Name: <strong className="text-[#14171A]">{localizeDisplayName(name, lang)}</strong></span>}
@@ -1276,10 +1516,10 @@ export default function OnboardingModal({
 
                 <span
                   className={`text-[11px] font-bold ${
-                    sarvamConfigured ? 'text-[#059669]' : 'text-stone-500'
+                    voiceConfigured ? 'text-[#059669]' : 'text-stone-500'
                   }`}
                 >
-                  {sarvamConfigured ? 'HD Voice Ready' : 'Standard Mode'}
+                  {voiceConfigured ? 'HD Voice Ready' : 'Standard Mode'}
                 </span>
               </div>
             </div>

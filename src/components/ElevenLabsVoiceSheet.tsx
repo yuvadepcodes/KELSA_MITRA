@@ -12,7 +12,7 @@ export interface TranscriptEntry {
 interface VoiceAssistantSheetProps {
   isOpen: boolean;
   status: 'idle' | 'listening' | 'transcribing' | 'speaking';
-  sarvamConfigured: boolean;
+  voiceConfigured: boolean;
   micBlocked: boolean;
   lang: SupportedLang;
   errorMsg: string | null;
@@ -26,7 +26,7 @@ interface VoiceAssistantSheetProps {
 export default function ElevenLabsVoiceSheet({
   isOpen,
   status,
-  sarvamConfigured,
+  voiceConfigured,
   micBlocked,
   lang,
   errorMsg,
@@ -72,7 +72,7 @@ export default function ElevenLabsVoiceSheet({
                     ? 'bg-[#059669]'
                     : isListening
                     ? 'bg-[#EA580C]'
-                    : sarvamConfigured
+                    : voiceConfigured
                     ? 'bg-[#059669]'
                     : 'bg-stone-600'
                 }`}
@@ -120,7 +120,7 @@ export default function ElevenLabsVoiceSheet({
           {/* Live Waveform Visualizer */}
           <div
             className={`my-4 rounded-2xl p-4 flex flex-col items-center justify-center shrink-0 transition-colors ${
-              sarvamConfigured ? 'bg-[#059669]' : 'bg-stone-600'
+              voiceConfigured ? 'bg-[#059669]' : 'bg-stone-600'
             }`}
           >
             <div className="flex items-center justify-center gap-1.5 h-12">

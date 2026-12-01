@@ -15,20 +15,48 @@ const IS_PROD =
 
 type SupportedLang = 'kn' | 'hi' | 'en';
 
-function getSarvamApiKey(): string {
-  return (process.env.SARVAM_API_KEY || '').trim();
+const DEFAULT_FALLBACK_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb';
+let cachedAutoVoiceId: string | null = null;
+
+function getElevenLabsApiKey(): string {
+  return (process.env.ELEVENLABS_API_KEY || '').trim();
 }
 
-function toBcp47(lang: unknown): 'kn-IN' | 'hi-IN' | 'en-IN' {
-  if (lang === 'hi') return 'hi-IN';
-  if (lang === 'en') return 'en-IN';
-  return 'kn-IN';
+function normalizeLang(lang: unknown): SupportedLang {
+  if (lang === 'hi') return 'hi';
+  if (lang === 'en') return 'en';
+  return 'kn';
 }
 
-function getSpeakerForLang(lang: unknown): string {
-  if (lang === 'hi') return 'ritu';
-  if (lang === 'en') return 'shubh';
-  return 'kavya';
+async function resolveVoiceId(apiKey: string): Promise<string> {
+  const envVoiceId = (process.env.ELEVENLABS_VOICE_ID || '').trim();
+  if (envVoiceId) return envVoiceId;
+  if (cachedAutoVoiceId) return cachedAutoVoiceId;
+
+  try {
+    const res = await fetch('https://api.elevenlabs.io/v1/voices', {
+      headers: { 'xi-api-key': apiKey },
+    });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        voices?: Array<{ voice_id?: string; name?: string; labels?: Record<string, string> }>;
+      };
+      const voices = Array.isArray(data?.voices) ? data.voices : [];
+      const indianOrMulti = voices.find((v) => {
+        const meta = `${v.name || ''} ${JSON.stringify(v.labels || {})}`.toLowerCase();
+        return meta.includes('indian') || meta.includes('hindi') || meta.includes('kannada');
+      });
+      const chosen = indianOrMulti?.voice_id || voices[0]?.voice_id;
+      if (chosen) {
+        cachedAutoVoiceId = chosen;
+        return chosen;
+      }
+    }
+  } catch {
+    // Fall back to standard premade voice ID if Voices endpoint is restricted
+  }
+
+  return DEFAULT_FALLBACK_VOICE_ID;
 }
 
 async function createServer() {
@@ -36,29 +64,30 @@ async function createServer() {
 
   app.use(express.json({ limit: '12mb' }));
 
-  // Health & Sarvam configuration check (never exposes secret values)
-  app.get('/api/sarvam/status', (_req: Request, res: Response) => {
-    const configured = Boolean(getSarvamApiKey());
+  // Health & ElevenLabs configuration check (never exposes secret values)
+  app.get('/api/voice/status', (_req: Request, res: Response) => {
+    const configured = Boolean(getElevenLabsApiKey());
     res.json({
       configured,
-      sttModel: 'saaras:v4',
-      ttsModel: 'bulbul:v3',
+      provider: 'elevenlabs',
+      sttModel: 'scribe_v2',
+      ttsModel: 'eleven_v3',
     });
   });
 
-  // Sarvam Text-to-Speech proxy (Bulbul v3 with v2 fallback)
-  app.post('/api/sarvam/tts', async (req: Request, res: Response) => {
-    const apiKey = getSarvamApiKey();
+  // ElevenLabs Text-to-Speech proxy (eleven_v3 with eleven_multilingual_v2 fallback)
+  app.post('/api/voice/tts', async (req: Request, res: Response) => {
+    const apiKey = getElevenLabsApiKey();
     if (!apiKey) {
       res.status(503).json({
-        error: 'SARVAM_API_KEY is not configured on the server.',
-        code: 'SARVAM_NOT_CONFIGURED',
+        error: 'ELEVENLABS_API_KEY is not configured on the server.',
+        code: 'ELEVENLABS_NOT_CONFIGURED',
       });
       return;
     }
 
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
-    const lang = req.body?.lang as SupportedLang | undefined;
+    const lang = normalizeLang(req.body?.lang);
 
     if (!rawText) {
       res.status(400).json({ error: 'Text is required for speech synthesis.' });
@@ -66,89 +95,86 @@ async function createServer() {
     }
 
     const safeText = rawText.slice(0, 2400);
-    const languageCode = toBcp47(lang);
-    const speaker = getSpeakerForLang(lang);
 
     try {
-      let sarvamRes = await fetch('https://api.sarvam.ai/text-to-speech', {
+      const voiceId = await resolveVoiceId(apiKey);
+      const ttsUrl = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(
+        voiceId
+      )}?output_format=mp3_44100_128`;
+
+      let usedModel = 'eleven_v3';
+      let elevenRes = await fetch(ttsUrl, {
         method: 'POST',
         headers: {
-          'api-subscription-key': apiKey,
+          'xi-api-key': apiKey,
           'Content-Type': 'application/json',
+          Accept: 'audio/mpeg',
         },
         body: JSON.stringify({
           text: safeText,
-          target_language_code: languageCode,
-          model: 'bulbul:v3',
-          speaker,
-          pace: 1.0,
-          speech_sample_rate: 24000,
+          model_id: 'eleven_v3',
+          language_code: lang,
         }),
       });
 
-      // Fallback to bulbul:v2 inputs[] schema if an account key expects v2 schema
-      if (sarvamRes.status === 400 || sarvamRes.status === 422) {
-        sarvamRes = await fetch('https://api.sarvam.ai/text-to-speech', {
+      // Fallback to eleven_multilingual_v2 if account/voice rejects eleven_v3 or language_code
+      if (elevenRes.status === 400 || elevenRes.status === 422) {
+        usedModel = 'eleven_multilingual_v2';
+        elevenRes = await fetch(ttsUrl, {
           method: 'POST',
           headers: {
-            'api-subscription-key': apiKey,
+            'xi-api-key': apiKey,
             'Content-Type': 'application/json',
+            Accept: 'audio/mpeg',
           },
           body: JSON.stringify({
-            inputs: [safeText.slice(0, 500)],
-            target_language_code: languageCode,
-            speaker: 'anushka',
-            model: 'bulbul:v2',
-            pace: 1.0,
-            speech_sample_rate: 22050,
-            enable_preprocessing: true,
+            text: safeText.slice(0, 1200),
+            model_id: 'eleven_multilingual_v2',
           }),
         });
       }
 
-      if (!sarvamRes.ok) {
-        const errBody = await sarvamRes.text().catch(() => '');
-        res.status(sarvamRes.status).json({
-          error: `Sarvam TTS request failed (${sarvamRes.status})`,
+      if (!elevenRes.ok) {
+        const errBody = await elevenRes.text().catch(() => '');
+        res.status(elevenRes.status).json({
+          error: `Voice synthesis request failed (${elevenRes.status})`,
           detail: errBody.slice(0, 200),
         });
         return;
       }
 
-      const data = (await sarvamRes.json()) as { audios?: string[] };
-      const audioBase64 = Array.isArray(data?.audios) ? data.audios[0] : '';
-
-      if (!audioBase64) {
-        res.status(502).json({ error: 'Sarvam TTS returned empty audio.' });
+      const audioBuffer = Buffer.from(await elevenRes.arrayBuffer());
+      if (audioBuffer.byteLength < 64) {
+        res.status(502).json({ error: 'Voice synthesis returned empty audio.' });
         return;
       }
 
       res.json({
-        audioBase64,
-        mimeType: 'audio/wav',
-        model: 'bulbul:v3',
-        languageCode,
+        audioBase64: audioBuffer.toString('base64'),
+        mimeType: 'audio/mpeg',
+        model: usedModel,
+        languageCode: lang,
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sarvam TTS proxy error';
+      const message = err instanceof Error ? err.message : 'ElevenLabs TTS proxy error';
       res.status(502).json({ error: message });
     }
   });
 
-  // Sarvam Speech-to-Text proxy (Saaras v4)
-  app.post('/api/sarvam/stt', async (req: Request, res: Response) => {
-    const apiKey = getSarvamApiKey();
+  // ElevenLabs Speech-to-Text proxy (scribe_v2 with scribe_v1 fallback)
+  app.post('/api/voice/stt', async (req: Request, res: Response) => {
+    const apiKey = getElevenLabsApiKey();
     if (!apiKey) {
       res.status(503).json({
-        error: 'SARVAM_API_KEY is not configured on the server.',
-        code: 'SARVAM_NOT_CONFIGURED',
+        error: 'ELEVENLABS_API_KEY is not configured on the server.',
+        code: 'ELEVENLABS_NOT_CONFIGURED',
       });
       return;
     }
 
     const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
-    const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : 'audio/webm';
-    const lang = typeof req.body?.lang === 'string' ? req.body.lang : 'kn';
+    const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : 'audio/wav';
+    const rawLang = typeof req.body?.lang === 'string' ? req.body.lang : 'kn';
 
     if (!audioBase64 || audioBase64.length > 10_000_000) {
       res.status(400).json({ error: 'Valid audio recording is required.' });
@@ -178,66 +204,86 @@ async function createServer() {
         ? 'mp3'
         : 'webm';
 
-      const formData = new FormData();
-      const blob = new Blob([audioBuffer], { type: cleanMime });
-      formData.append('file', blob, `recording.${ext}`);
-      formData.append('model', 'saaras:v4');
-      formData.append('mode', 'transcribe');
-      formData.append('language_code', lang === 'auto' ? 'unknown' : toBcp47(lang));
+      const buildForm = (modelId: string) => {
+        const formData = new FormData();
+        const blob = new Blob([audioBuffer], { type: cleanMime });
+        formData.append('file', blob, `recording.${ext}`);
+        formData.append('model_id', modelId);
+        if (rawLang !== 'auto') {
+          formData.append('language_code', normalizeLang(rawLang));
+        }
+        return formData;
+      };
 
-      let sarvamRes = await fetch('https://api.sarvam.ai/speech-to-text', {
+      let usedModel = 'scribe_v2';
+      let elevenRes = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
         method: 'POST',
         headers: {
-          'api-subscription-key': apiKey,
+          'xi-api-key': apiKey,
         },
-        body: formData,
+        body: buildForm('scribe_v2'),
       });
 
-      // Fallback to saarika:v2.5 if an older key doesn't have saaras:v4 enabled
-      if (sarvamRes.status === 400 || sarvamRes.status === 422) {
-        const fallbackForm = new FormData();
-        fallbackForm.append('file', blob, `recording.${ext}`);
-        fallbackForm.append('model', 'saarika:v2.5');
-        fallbackForm.append('language_code', lang === 'auto' ? 'unknown' : toBcp47(lang));
-        sarvamRes = await fetch('https://api.sarvam.ai/speech-to-text', {
+      if (elevenRes.status === 400 || elevenRes.status === 422) {
+        usedModel = 'scribe_v1';
+        elevenRes = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
           method: 'POST',
           headers: {
-            'api-subscription-key': apiKey,
+            'xi-api-key': apiKey,
           },
-          body: fallbackForm,
+          body: buildForm('scribe_v1'),
         });
       }
 
-      if (!sarvamRes.ok) {
-        const errBody = await sarvamRes.text().catch(() => '');
+      if (!elevenRes.ok) {
+        const errBody = await elevenRes.text().catch(() => '');
         let parsedMsg = errBody.slice(0, 200);
         try {
-          const parsed = JSON.parse(errBody) as { error?: { message?: string }; message?: string; detail?: string };
-          parsedMsg = parsed?.error?.message || parsed?.message || parsed?.detail || parsedMsg;
+          const parsed = JSON.parse(errBody) as {
+            detail?: { message?: string } | string;
+            message?: string;
+            error?: string;
+          };
+          parsedMsg =
+            (typeof parsed.detail === 'object' ? parsed.detail?.message : parsed.detail) ||
+            parsed.message ||
+            parsed.error ||
+            parsedMsg;
         } catch {
           // keep text slice
         }
-        res.status(sarvamRes.status).json({
-          error: `Sarvam STT request failed (${sarvamRes.status}): ${parsedMsg}`,
+        res.status(elevenRes.status).json({
+          error: `Voice recognition failed (${elevenRes.status}): ${parsedMsg}`,
           detail: parsedMsg,
         });
         return;
       }
 
-      const data = (await sarvamRes.json()) as {
-        transcript?: string;
+      const data = (await elevenRes.json()) as {
+        text?: string;
         language_code?: string;
       };
 
       res.json({
-        transcript: (data.transcript || '').trim(),
-        languageCode: data.language_code || toBcp47(lang),
-        model: 'saaras:v4',
+        transcript: (data.text || '').trim(),
+        languageCode: data.language_code || (rawLang === 'auto' ? 'kn' : normalizeLang(rawLang)),
+        model: usedModel,
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sarvam STT proxy error';
+      const message = err instanceof Error ? err.message : 'ElevenLabs STT proxy error';
       res.status(502).json({ error: message });
     }
+  });
+
+  // Telegram Bot Webhook & Setup (also deployed as Vercel Serverless Functions in /api/telegram/*)
+  app.all('/api/telegram/webhook', async (req: Request, res: Response) => {
+    const mod = await import('./api/telegram/webhook.ts');
+    await mod.default(req, res);
+  });
+
+  app.all('/api/telegram/setup', async (req: Request, res: Response) => {
+    const mod = await import('./api/telegram/setup.ts');
+    await mod.default(req, res);
   });
 
   if (!IS_PROD) {

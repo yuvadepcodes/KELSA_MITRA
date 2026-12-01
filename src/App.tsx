@@ -12,7 +12,6 @@ import JobConnectModal from './components/JobConnectModal';
 import OnboardingModal from './components/OnboardingModal';
 import ElevenLabsVoiceSheet, { TranscriptEntry } from './components/ElevenLabsVoiceSheet';
 import AccountProfileView from './components/AccountProfileView';
-import IVRCallSimulatorModal from './components/IVRCallSimulatorModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import {
@@ -147,9 +146,8 @@ export default function App() {
   const [employerPhone, setEmployerPhone] = useState(() => getStoredCurrentUser()?.phone || '+91 98450 55443');
   const [employerParsedPreview, setEmployerParsedPreview] = useState(false);
 
-  // Toast, IVR Simulator & Technical Spec Drawer
+  // Toast & Technical Spec Drawer
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null);
-  const [isIvrOpen, setIsIvrOpen] = useState(false);
   const [isArchOpen, setIsArchOpen] = useState(false);
 
   // Refs for fresh state inside ElevenLabs client tool callbacks
@@ -585,20 +583,8 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: IVR Demo + Install PWA + Profile Pill + Locality Selector + Language Switcher */}
+          {/* Zone 3: Profile Pill + Install PWA + Locality Selector + Language Switcher */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsIvrOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-extrabold text-emerald-800 transition cursor-pointer shrink-0"
-              title="Toll-Free IVR Call Simulator (1800-535-7200)"
-            >
-              <PhoneCall className="w-3.5 h-3.5 text-[#059669] shrink-0" />
-              <span className="hidden sm:inline">
-                {lang === 'kn' ? 'IVR ಕರೆ' : lang === 'hi' ? 'IVR कॉल' : 'IVR Call'}
-              </span>
-            </button>
-
             <PWAInstallButton lang={lang} />
 
             <button
@@ -1512,22 +1498,8 @@ export default function App() {
         </button>
       </nav>
 
-      {/* Desktop Floating IVR Call + Voice Assistant Triggers */}
-      <div className="hidden md:flex items-center gap-2.5 fixed bottom-6 right-6 z-30">
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.95 }}
-          onClick={() => setIsIvrOpen(true)}
-          className="flex items-center gap-2 bg-[#059669] hover:bg-emerald-700 text-white pl-3 pr-4 py-2.5 rounded-full shadow-xl border border-emerald-400/40 cursor-pointer transition"
-        >
-          <span className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white">
-            <PhoneCall className="w-4 h-4" />
-          </span>
-          <span className="text-xs font-extrabold whitespace-nowrap">
-            {lang === 'kn' ? 'IVR ಕರೆ 1800' : lang === 'hi' ? 'IVR कॉल 1800' : 'IVR Call Demo'}
-          </span>
-        </motion.button>
-
+      {/* Desktop Floating Voice Assistant Trigger */}
+      <div className="hidden md:block fixed bottom-6 right-6 z-30">
         <motion.button
           type="button"
           whileTap={{ scale: 0.95 }}
@@ -1602,40 +1574,6 @@ export default function App() {
         onStopVoice={stopCoreVoiceCapture}
         onSendText={(text) => {
           handleVoiceCommandText(text);
-        }}
-      />
-
-      {/* Interactive Keypad IVR Call Simulator */}
-      <IVRCallSimulatorModal
-        isOpen={isIvrOpen}
-        lang={lang}
-        jobs={jobs}
-        callerPhoneDefault={currentUser?.phone}
-        voiceConfigured={voiceConfigured}
-        onClose={() => setIsIvrOpen(false)}
-        onShiftBookedFromIVR={(bookedJob, phoneUsed) => {
-          setMyShifts((prev) =>
-            prev.some((s) => s.job.id === bookedJob.id)
-              ? prev
-              : [
-                  {
-                    id: `ivr-${Date.now()}`,
-                    job: bookedJob,
-                    status: 'Shift Confirmed',
-                    appliedAt: 'Just now (IVR)',
-                  },
-                  ...prev,
-                ]
-          );
-          confetti({ particleCount: 55, spread: 70, origin: { y: 0.75 } });
-          showToast(
-            lang === 'kn'
-              ? 'IVR ಮೂಲಕ ಶಿಫ್ಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ'
-              : lang === 'hi'
-              ? 'IVR से शिफ्ट कन्फर्म हो गई'
-              : 'Shift Confirmed via IVR',
-            `${bookedJob.employer} · Caller ${phoneUsed}`
-          );
         }}
       />
 

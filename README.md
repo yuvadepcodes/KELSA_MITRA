@@ -12,7 +12,7 @@ Zero-typing, voice-first hyper-local job matching platform for daily-wage worker
 
 ## Key Features & Modules
 
-- **Interactive UI Modules:** `AccountProfileView`, `BengaluruRadar`, `ElevenLabsVoiceSheet`, `JobConnectModal`, `OfflineIndicator`, `OnboardingModal`, `PWAInstallButton`
+- **Interactive UI Modules:** `AccountProfileView`, `BengaluruRadar`, `ElevenLabsVoiceSheet`, `IVRCallSimulatorModal`, `JobConnectModal`, `OfflineIndicator`, `OnboardingModal`, `PWAInstallButton`
 - **Backend & Webhook Endpoints:** `/api/sms/macrodroid`, `/api/telegram/setup`, `/api/telegram/webhook`, `/api/voice/status`, `/api/voice/stt`, `/api/voice/tts`
 - **Database Schema:** PostgreSQL / Supabase schema defined in `supabase/schema.sql`.
 - **Developer Workflow Automation:** Intelligent `wHACKiest` commit hooks & GitHub Action README sync.
@@ -76,21 +76,21 @@ public/apple-touch-icon.png
 public/assets/aistudio/WhatsApp_Image_2026-12-01_at_7.07.32_PM_753a6b47.jpeg
 public/assets/aistudio/WhatsApp_Image_2026-12-01_at_7.19.44_PM_ca2ced24.jpeg
 public/assets/aistudio/image_189889bb.png
+public/assets/aistudio/image_78854664.png
+public/assets/aistudio/image_7d9bd561.png
 public/assets/aistudio/image_84f74b81.png
 public/assets/aistudio/image_892ff2ef.png
 public/assets/aistudio/image_986387e2.png
+public/assets/aistudio/image_988429ab.png
+public/assets/aistudio/image_a6a8b140.png
 public/assets/aistudio/image_ae9296eb.png
+public/assets/aistudio/image_b16d04a6.png
 public/assets/aistudio/image_bbaea9ee.png
 public/assets/aistudio/image_da74b3df.png
 public/assets/aistudio/image_f170b8a3.png
 public/assets/aistudio/wHACKiest___Brownie_Challenge_1_80ff2d7b.pdf
 public/icon.svg
-public/pwa-192x192.png
-public/pwa-512x512.png
-public/pwa-maskable-512x512.png
-scripts/generate-readme.mjs
-scripts/install-hooks.sh
-... (+24 more files)
+... (+30 more files)
 ```
 
 ## License

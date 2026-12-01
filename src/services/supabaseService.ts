@@ -1,5 +1,6 @@
-import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
-import { Job, INITIAL_TUMAKURU_JOBS } from './jobService';
+import { RealtimeChannel } from '@supabase/supabase-js';
+import { supabase, isSupabaseConfigured } from './supabaseClient';
+import { Job, INITIAL_BENGALURU_JOBS } from './jobService';
 
 export interface UserAccount {
   id: string;
@@ -18,47 +19,60 @@ export interface UserAccount {
   created_at?: string;
 }
 
-const rawUrl =
-  (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
-  (typeof __SUPABASE_URL__ !== 'undefined' && __SUPABASE_URL__ ? __SUPABASE_URL__ : undefined);
-const supabaseAnonKey =
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ||
-  (typeof __SUPABASE_ANON_KEY__ !== 'undefined' && __SUPABASE_ANON_KEY__ ? __SUPABASE_ANON_KEY__ : undefined);
-const supabaseUrl = rawUrl ? rawUrl.replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '') : undefined;
-
-export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
-
-export const isSupabaseReady = (): boolean => Boolean(supabase);
+export { supabase };
+export const isSupabaseReady = (): boolean => isSupabaseConfigured();
 
 const STORAGE_USERS_KEY = 'kelsa_mitra_users_v1';
 const STORAGE_CURRENT_USER_KEY = 'kelsa_mitra_current_user_v1';
 const STORAGE_JOBS_KEY = 'kelsa_mitra_custom_jobs_v1';
 
-const AREA_COORDINATES: Record<string, { latLng: [number, number]; distanceKm: number; commute: string }> = {
-  kyathsandra: { latLng: [13.3106, 77.1636], distanceKm: 2.8, commute: '10 min auto/bus' },
-  'b.h. road': { latLng: [13.3415, 77.1062], distanceKm: 1.2, commute: '12 min walk' },
-  'bh road': { latLng: [13.3415, 77.1062], distanceKm: 1.2, commute: '12 min walk' },
-  apmc: { latLng: [13.3568, 77.0842], distanceKm: 3.5, commute: '15 min city bus' },
-  vasanthnarasapura: { latLng: [13.4285, 77.0882], distanceKm: 6.4, commute: 'KSRTC Bus #14' },
-  chickpet: { latLng: [13.338, 77.1105], distanceKm: 0.9, commute: '8 min walk' },
-  siddaganga: { latLng: [13.3292, 77.118], distanceKm: 2.1, commute: '10 min walk' },
+const AREA_COORDINATES: Record<string, { latLng: [number, number]; distanceKm: number; commute: string; pincode: string; tag: string }> = {
+  majestic: { latLng: [12.9767, 77.5713], distanceKm: 0.9, commute: '8 min walk', pincode: '560009', tag: 'Majestic' },
+  chickpet: { latLng: [12.9698, 77.5778], distanceKm: 1.0, commute: '10 min walk', pincode: '560053', tag: 'Chickpet' },
+  'kr market': { latLng: [12.9634, 77.5767], distanceKm: 1.6, commute: '10 min auto/bus', pincode: '560002', tag: 'KR Market' },
+  yeshwanthpur: { latLng: [13.025, 77.5517], distanceKm: 4.8, commute: 'BMTC / Green Line Metro', pincode: '560022', tag: 'Yeshwanthpur' },
+  apmc: { latLng: [13.025, 77.5517], distanceKm: 4.8, commute: 'BMTC / Green Line Metro', pincode: '560022', tag: 'Yeshwanthpur' },
+  peenya: { latLng: [13.0285, 77.5197], distanceKm: 7.4, commute: 'Green Line Metro', pincode: '560058', tag: 'Peenya' },
+  industrial: { latLng: [13.0285, 77.5197], distanceKm: 7.4, commute: 'Green Line Metro', pincode: '560058', tag: 'Peenya' },
+  jayanagar: { latLng: [12.9308, 77.5838], distanceKm: 4.5, commute: 'BMTC / Green Line Metro', pincode: '560011', tag: 'Jayanagar' },
+  indiranagar: { latLng: [12.9784, 77.6408], distanceKm: 4.9, commute: 'Purple Line Metro', pincode: '560038', tag: 'Indiranagar' },
+  koramangala: { latLng: [12.9352, 77.6245], distanceKm: 6.2, commute: '20 min BMTC bus', pincode: '560034', tag: 'Koramangala' },
+  malleshwaram: { latLng: [13.0031, 77.5643], distanceKm: 3.1, commute: '12 min BMTC bus', pincode: '560003', tag: 'Malleshwaram' },
+  whitefield: { latLng: [12.9698, 77.7499], distanceKm: 9.5, commute: 'Purple Line Metro', pincode: '560066', tag: 'Whitefield' },
+  btm: { latLng: [12.9166, 77.6101], distanceKm: 7.1, commute: '25 min BMTC bus', pincode: '560076', tag: 'BTM Layout' },
 };
 
-function resolveAreaMeta(area: string): { latLng: [number, number]; distanceKm: number; commute: string; areaTag: string } {
+function remapLegacyTumakuruArea(rawArea: string): string {
+  const lower = rawArea.toLowerCase();
+  if (lower.includes('kyath')) return 'Jayanagar, Bengaluru';
+  if (lower.includes('vasanth')) return 'Peenya Industrial, Bengaluru';
+  if (lower.includes('apmc')) return 'Yeshwanthpur APMC, Bengaluru';
+  if (lower.includes('b.h') || lower.includes('bh road')) return 'Majestic, Bengaluru';
+  if (lower.includes('siddaganga')) return 'Malleshwaram, Bengaluru';
+  if (lower.includes('chickpet')) return 'Chickpet, Bengaluru';
+  return rawArea.replace(/tumakuru|tumkur/gi, 'Bengaluru').replace(/ತುಮಕೂರು/g, 'ಬೆಂಗಳೂರು').replace(/तुमकुर/g, 'बेंगलुरु');
+}
+
+function resolveAreaMeta(area: string): { latLng: [number, number]; distanceKm: number; commute: string; areaTag: string; pincode: string } {
   const lower = area.toLowerCase();
   for (const [key, meta] of Object.entries(AREA_COORDINATES)) {
     if (lower.includes(key)) {
-      const prettyTag =
-        key === 'bh road' || key === 'b.h. road'
-          ? 'B.H. Road'
-          : key === 'apmc'
-          ? 'APMC Yard'
-          : key.charAt(0).toUpperCase() + key.slice(1);
-      return { ...meta, areaTag: prettyTag };
+      return {
+        latLng: meta.latLng,
+        distanceKm: meta.distanceKm,
+        commute: meta.commute,
+        areaTag: meta.tag,
+        pincode: meta.pincode,
+      };
     }
   }
-  return { latLng: [13.3392, 77.114], distanceKm: 2.5, commute: '12 min auto', areaTag: area || 'Local Area' };
+  return {
+    latLng: [12.9766, 77.5713],
+    distanceKm: 2.2,
+    commute: '12 min BMTC / Auto',
+    areaTag: area || 'Majestic',
+    pincode: '560009',
+  };
 }
 
 function formatRelativeTime(isoDate?: string): string {
@@ -73,7 +87,8 @@ function formatRelativeTime(isoDate?: string): string {
 
 export function normalizeJobRow(row: Record<string, unknown>): Job {
   const titleText = String(row.title || row.title_english || row.title_kannada || 'Local Work Opportunity');
-  const areaText = String(row.area || row.location || 'Local Area');
+  const rawAreaText = String(row.area || row.location || 'Majestic, Bengaluru');
+  const areaText = remapLegacyTumakuruArea(rawAreaText);
   const areaMeta = resolveAreaMeta(areaText);
   const workersCount = row.title
     ? Number(row.workers_count ?? row.slots_left ?? 1)
@@ -81,10 +96,13 @@ export function normalizeJobRow(row: Record<string, unknown>): Job {
 
   const rawEmpName = row.employer_name ? String(row.employer_name) : '';
   const legacyEmp = row.employer ? String(row.employer) : '';
-  const employerName =
-    rawEmpName && rawEmpName !== 'Local Tumakuru Business' && rawEmpName !== 'Local Business'
+  const pickedEmp =
+    rawEmpName && rawEmpName !== 'Local Tumakuru Business' && rawEmpName !== 'Local Bengaluru Business' && rawEmpName !== 'Local Business'
       ? rawEmpName
       : legacyEmp || rawEmpName || 'Local Business';
+  const employerName = pickedEmp
+    .replace(/Local Tumakuru Business/gi, 'Local Bengaluru Business')
+    .replace(/tumakuru|tumkur/gi, 'Bengaluru');
 
   const employerPhone = String(row.employer_phone || row.phone || '+91 98450 55443');
 
@@ -95,6 +113,18 @@ export function normalizeJobRow(row: Record<string, unknown>): Job {
       : rawDist !== undefined && rawDist !== 2.5
       ? rawDist
       : areaMeta.distanceKm;
+
+  const rawLat = row.lat !== undefined && row.lat !== null ? Number(row.lat) : undefined;
+  const rawLng = row.lng !== undefined && row.lng !== null ? Number(row.lng) : undefined;
+  const isLegacyCoords = rawLat === undefined || rawLng === undefined || rawLat >= 13.18 || rawLng < 77.3;
+
+  const rawAreaTag = String(row.area_tag || areaMeta.areaTag);
+  const cleanAreaTag = /kyath|vasanth|b\.h|bh road|siddaganga|tumakuru|tumkur/i.test(rawAreaTag)
+    ? areaMeta.areaTag
+    : rawAreaTag;
+
+  const rawPincode = String(row.pincode || areaMeta.pincode);
+  const cleanPincode = rawPincode.startsWith('572') ? areaMeta.pincode : rawPincode;
 
   return {
     id: String(row.id),
@@ -107,10 +137,10 @@ export function normalizeJobRow(row: Record<string, unknown>): Job {
     shiftTime: String(row.shift_time || '9:00 AM – 6:00 PM'),
     slotsLeft: workersCount,
     location: areaText,
-    areaTag: String(row.area_tag || areaMeta.areaTag),
+    areaTag: cleanAreaTag,
     distanceKm,
     commuteNote: String(row.commute_note || areaMeta.commute),
-    pincode: String(row.pincode || '572101'),
+    pincode: cleanPincode,
     employer: employerName,
     ownerName: String(row.owner_name || employerName),
     verifiedEmployer: Boolean(row.verified_employer ?? true),
@@ -118,16 +148,13 @@ export function normalizeJobRow(row: Record<string, unknown>): Job {
     timeAgo: formatRelativeTime(row.created_at ? String(row.created_at) : undefined),
     urgency: (row.urgency as Job['urgency']) || 'Immediate',
     paymentMode: (row.payment_mode as Job['paymentMode']) || 'Evening UPI',
-    description: String(
-      row.description || `${workersCount} worker(s) needed in ${areaText}. Direct owner connection.`
+    description: remapLegacyTumakuruArea(
+      String(row.description || `${workersCount} worker(s) needed in ${areaText}. Direct owner connection.`)
     ),
-    descriptionKannada: String(
-      row.description_kannada || `${areaText} ಬಳಿ ${workersCount} ಕೆಲಸಗಾರರು ಬೇಕಾಗಿದ್ದಾರೆ. ದಿನಕ್ಕೆ ₹${row.wage ?? 750}.`
+    descriptionKannada: remapLegacyTumakuruArea(
+      String(row.description_kannada || `${areaText} ಬಳಿ ${workersCount} ಕೆಲಸಗಾರರು ಬೇಕಾಗಿದ್ದಾರೆ. ದಿನಕ್ಕೆ ₹${row.wage ?? 750}.`)
     ),
-    latLng: [
-      Number(row.lat ?? areaMeta.latLng[0]),
-      Number(row.lng ?? areaMeta.latLng[1]),
-    ],
+    latLng: isLegacyCoords ? areaMeta.latLng : [rawLat, rawLng],
   };
 }
 
@@ -181,15 +208,32 @@ export async function findUserByPhone(phone: string): Promise<UserAccount | null
           name: String(data.name),
           phone: String(data.phone),
           role: data.role as 'worker' | 'employer',
-          area: localMatch?.area || 'B.H. Road',
-          tradeOrBusiness: localMatch?.tradeOrBusiness || '',
-          jobsCompleted: localMatch?.jobsCompleted ?? 0,
-          weeklyEarned: localMatch?.weeklyEarned ?? 0,
-          experience: localMatch?.experience || 'New',
-          expectedWage: localMatch?.expectedWage ?? 700,
-          paymentPreference: localMatch?.paymentPreference || 'Evening UPI',
-          verified: localMatch?.verified ?? true,
-          rating: localMatch?.rating ?? null,
+          area: String(data.area || localMatch?.area || 'Majestic'),
+          tradeOrBusiness: String(data.trade_or_business ?? localMatch?.tradeOrBusiness ?? ''),
+          jobsCompleted:
+            data.jobs_completed !== undefined && data.jobs_completed !== null
+              ? Number(data.jobs_completed)
+              : localMatch?.jobsCompleted ?? 0,
+          weeklyEarned:
+            data.weekly_earned !== undefined && data.weekly_earned !== null
+              ? Number(data.weekly_earned)
+              : localMatch?.weeklyEarned ?? 0,
+          experience: String(data.experience || localMatch?.experience || 'New'),
+          expectedWage:
+            data.expected_wage !== undefined && data.expected_wage !== null
+              ? Number(data.expected_wage)
+              : localMatch?.expectedWage ?? 700,
+          paymentPreference: String(
+            data.payment_preference || localMatch?.paymentPreference || 'Evening UPI'
+          ),
+          verified:
+            data.verified !== undefined && data.verified !== null
+              ? Boolean(data.verified)
+              : localMatch?.verified ?? true,
+          rating:
+            data.rating !== undefined && data.rating !== null
+              ? Number(data.rating)
+              : localMatch?.rating ?? null,
           created_at: String(data.created_at),
         };
         setStoredCurrentUser(found);
@@ -239,7 +283,10 @@ export async function upsertUserAccount(params: {
       : existingLocal?.jobsCompleted ?? 0;
 
   const mergedMeta = {
-    area: (params.area ?? existingLocal?.area ?? 'B.H. Road').replace(/,\s*Tumakuru/gi, '').trim() || 'B.H. Road',
+    area:
+      (params.area ?? existingLocal?.area ?? 'Majestic')
+        .replace(/,\s*(Tumakuru|Bengaluru)/gi, '')
+        .trim() || 'Majestic',
     tradeOrBusiness: (params.tradeOrBusiness ?? existingLocal?.tradeOrBusiness ?? '').replace(/[.。,]+$/, ''),
     jobsCompleted: resolvedJobsCompleted,
     weeklyEarned:
@@ -274,27 +321,75 @@ export async function upsertUserAccount(params: {
 
   if (supabase) {
     try {
-      const { data, error } = await supabase
+      const fullUserPayload = {
+        name: cleanName,
+        phone: cleanPhone,
+        role: params.role,
+        area: mergedMeta.area,
+        trade_or_business: mergedMeta.tradeOrBusiness,
+        jobs_completed: mergedMeta.jobsCompleted,
+        weekly_earned: mergedMeta.weeklyEarned,
+        experience: mergedMeta.experience,
+        expected_wage: mergedMeta.expectedWage,
+        payment_preference: mergedMeta.paymentPreference,
+        verified: mergedMeta.verified,
+        rating: mergedMeta.rating,
+      };
+
+      let result = await supabase
         .from('users')
-        .upsert(
-          {
-            name: cleanName,
-            phone: cleanPhone,
-            role: params.role,
-          },
-          { onConflict: 'phone' }
-        )
+        .upsert(fullUserPayload, { onConflict: 'phone' })
         .select()
         .single();
 
-      if (!error && data) {
+      // Graceful fallback if remote Supabase users table has not yet run latest ALTER TABLE migration
+      if (result.error) {
+        result = await supabase
+          .from('users')
+          .upsert(
+            {
+              name: cleanName,
+              phone: cleanPhone,
+              role: params.role,
+            },
+            { onConflict: 'phone' }
+          )
+          .select()
+          .single();
+      }
+
+      if (!result.error && result.data) {
+        const row = result.data;
         savedUser = {
-          id: String(data.id),
-          name: String(data.name),
-          phone: String(data.phone),
-          role: data.role as 'worker' | 'employer',
-          ...mergedMeta,
-          created_at: String(data.created_at),
+          id: String(row.id),
+          name: String(row.name),
+          phone: String(row.phone),
+          role: row.role as 'worker' | 'employer',
+          area: String(row.area || mergedMeta.area),
+          tradeOrBusiness: String(row.trade_or_business ?? mergedMeta.tradeOrBusiness),
+          jobsCompleted:
+            row.jobs_completed !== undefined && row.jobs_completed !== null
+              ? Number(row.jobs_completed)
+              : mergedMeta.jobsCompleted,
+          weeklyEarned:
+            row.weekly_earned !== undefined && row.weekly_earned !== null
+              ? Number(row.weekly_earned)
+              : mergedMeta.weeklyEarned,
+          experience: String(row.experience || mergedMeta.experience),
+          expectedWage:
+            row.expected_wage !== undefined && row.expected_wage !== null
+              ? Number(row.expected_wage)
+              : mergedMeta.expectedWage,
+          paymentPreference: String(row.payment_preference || mergedMeta.paymentPreference),
+          verified:
+            row.verified !== undefined && row.verified !== null
+              ? Boolean(row.verified)
+              : mergedMeta.verified,
+          rating:
+            row.rating !== undefined && row.rating !== null
+              ? Number(row.rating)
+              : mergedMeta.rating,
+          created_at: String(row.created_at),
         };
       }
     } catch {
@@ -353,7 +448,7 @@ export async function fetchAllJobs(): Promise<Job[]> {
     seenTitles.add(j.titleEnglish.trim().toLowerCase());
   });
 
-  const mergedSeeds = INITIAL_TUMAKURU_JOBS.filter(
+  const mergedSeeds = INITIAL_BENGALURU_JOBS.filter(
     (j) => !seenIds.has(j.id) && !seenTitles.has(j.titleEnglish.trim().toLowerCase())
   );
 
@@ -387,7 +482,7 @@ export async function createJobRecord(params: {
     areaTag: areaMeta.areaTag,
     distanceKm: areaMeta.distanceKm,
     commuteNote: areaMeta.commute,
-    pincode: '572101',
+    pincode: areaMeta.pincode || '560009',
     employer: employerName,
     ownerName: employerName,
     verifiedEmployer: true,
@@ -484,9 +579,10 @@ export async function createJobRecord(params: {
 }
 
 export function subscribeToJobsRealtime(onNewJob: (job: Job) => void): () => void {
-  if (!supabase) return () => {};
+  const client = supabase;
+  if (!client) return () => {};
 
-  const channel: RealtimeChannel = supabase
+  const channel: RealtimeChannel = client
     .channel('kelsa-jobs-realtime')
     .on(
       'postgres_changes',
@@ -500,6 +596,6 @@ export function subscribeToJobsRealtime(onNewJob: (job: Job) => void): () => voi
     .subscribe();
 
   return () => {
-    supabase.removeChannel(channel);
+    client.removeChannel(channel);
   };
 }

@@ -509,12 +509,15 @@ export function parseVoiceMarketplaceCommand(
   const t = transcript.toLowerCase();
 
   let area: string | undefined;
-  if (t.includes('kyath') || t.includes('ಕ್ಯಾತ್ಸಂದ್ರ') || t.includes('क्याथ')) area = 'Kyathsandra';
-  else if (t.includes('apmc') || t.includes('ಎಪಿಎಂಸಿ') || t.includes('ಮಾರ್ಕೆಟ್')) area = 'APMC Yard';
-  else if (t.includes('vasanth') || t.includes('ವಸಂತ') || t.includes('industrial')) area = 'Vasanthnarasapura';
-  else if (t.includes('chickpet') || t.includes('ಚಿಕ್ಕಪೇಟೆ') || t.includes('चिकपेट')) area = 'Chickpet';
-  else if (t.includes('siddaganga') || t.includes('ಸಿದ್ಧಗಂಗಾ')) area = 'Siddaganga';
-  else if (t.includes('b.h') || t.includes('bh road') || t.includes('ಬಿ.ಹೆಚ್')) area = 'B.H. Road';
+  if (t.includes('majestic') || t.includes('ಮೆಜೆಸ್ಟಿಕ್') || t.includes('मेजेस्टिक')) area = 'Majestic';
+  else if (t.includes('chickpet') || t.includes('ಚಿಕ್ಕಪೇಟ') || t.includes('ಚಿಕ್‌ಪೇಟ') || t.includes('चिकपेट')) area = 'Chickpet';
+  else if (t.includes('kr market') || t.includes('k.r. market') || t.includes('ಕೆ.ಆರ್') || t.includes('ಮಾರುಕಟ್ಟೆ') || t.includes('market')) area = 'KR Market';
+  else if (t.includes('yeshwanthpur') || t.includes('yashwanthpur') || t.includes('ಯಶವಂತಪುರ') || t.includes('यशवंतपुर') || t.includes('apmc') || t.includes('ಎಪಿಎಂಸಿ')) area = 'Yeshwanthpur';
+  else if (t.includes('peenya') || t.includes('ಪೀಣ್ಯ') || t.includes('पीण्या') || t.includes('industrial') || t.includes('ಕೈಗಾರಿಕಾ')) area = 'Peenya';
+  else if (t.includes('jayanagar') || t.includes('ಜಯನಗರ') || t.includes('जयनगर')) area = 'Jayanagar';
+  else if (t.includes('indiranagar') || t.includes('ಇಂದಿರಾನಗರ') || t.includes('इंदिरानगर')) area = 'Indiranagar';
+  else if (t.includes('koramangala') || t.includes('ಕೋರಮಂಗಲ') || t.includes('कोरमंगला')) area = 'Koramangala';
+  else if (t.includes('malleshwaram') || t.includes('ಮಲ್ಲೇಶ್ವರಂ') || t.includes('मल्लेश्वरम')) area = 'Malleshwaram';
 
   let skill: string | undefined;
   if (t.includes('electric') || t.includes('wiring') || t.includes('wireman') || t.includes('ಎಲೆಕ್ಟ್ರಿ') || t.includes('ವೈರಿಂಗ್') || t.includes('इलेक्ट्रीशियन') || t.includes('बिजली')) {
@@ -566,7 +569,7 @@ export function parseVoiceMarketplaceCommand(
 
   if (isPostingJob && (skill || minWage || t.length > 8)) {
     const jobTitle = skill ? `${skill} Helper` : transcript.slice(0, 48);
-    const jobArea = area || 'B.H. Road Main Market';
+    const jobArea = area || 'Majestic, Bengaluru';
     const wage = minWage || 700;
     const reply =
       lang === 'kn'
@@ -690,20 +693,24 @@ export function parseOneShotVoiceOnboarding(
 
   // 3. Area extraction
   let area = '';
-  if (lower.includes('chickpet') || lower.includes('ಚಿಕ್ಕಪೇಟ') || lower.includes('ಚಿಕ್‌ಪೇಟ') || lower.includes('चिकपेट')) {
+  if (lower.includes('majestic') || lower.includes('ಮೆಜೆಸ್ಟಿಕ್') || lower.includes('मेजेस्टिक')) {
+    area = 'Majestic';
+  } else if (lower.includes('chickpet') || lower.includes('ಚಿಕ್ಕಪೇಟ') || lower.includes('ಚಿಕ್‌ಪೇಟ') || lower.includes('चिकपेट')) {
     area = 'Chickpet';
-  } else if (lower.includes('kyath') || lower.includes('ಕ್ಯಾತ್ಸಂದ್ರ') || lower.includes('क्याथ')) {
-    area = 'Kyathsandra';
-  } else if (lower.includes('apmc') || lower.includes('ಎಪಿಎಂಸಿ')) {
-    area = 'APMC Yard';
-  } else if (lower.includes('vasanth') || lower.includes('ವಸಂತ') || lower.includes('industrial') || lower.includes('ಕೈಗಾರಿಕಾ')) {
-    area = 'Industrial Area';
-  } else if (lower.includes('siddaganga') || lower.includes('ಸಿದ್ಧಗಂಗಾ')) {
-    area = 'Siddaganga Extn';
-  } else if (lower.includes('b.h') || lower.includes('bh road') || lower.includes('ಬಿ.ಹೆಚ್')) {
-    area = 'B.H. Road';
-  } else if (lower.includes('main market') || lower.includes('ಮಾರುಕಟ್ಟೆ') || lower.includes('मार्केट')) {
-    area = 'Main Market';
+  } else if (lower.includes('kr market') || lower.includes('k.r') || lower.includes('ಕೆ.ಆರ್') || lower.includes('ಮಾರುಕಟ್ಟೆ') || lower.includes('market')) {
+    area = 'KR Market';
+  } else if (lower.includes('yeshwanthpur') || lower.includes('yashwanthpur') || lower.includes('ಯಶವಂತಪುರ') || lower.includes('यशवंतपुर') || lower.includes('apmc') || lower.includes('ಎಪಿಎಂಸಿ')) {
+    area = 'Yeshwanthpur';
+  } else if (lower.includes('peenya') || lower.includes('ಪೀಣ್ಯ') || lower.includes('पीण्या') || lower.includes('industrial') || lower.includes('ಕೈಗಾರಿಕಾ')) {
+    area = 'Peenya';
+  } else if (lower.includes('jayanagar') || lower.includes('ಜಯನಗರ') || lower.includes('जयनगर')) {
+    area = 'Jayanagar';
+  } else if (lower.includes('indiranagar') || lower.includes('ಇಂದಿರಾನಗರ') || lower.includes('इंदिरानगर')) {
+    area = 'Indiranagar';
+  } else if (lower.includes('koramangala') || lower.includes('ಕೋರಮಂಗಲ') || lower.includes('कोरमंगला')) {
+    area = 'Koramangala';
+  } else if (lower.includes('malleshwaram') || lower.includes('ಮಲ್ಲೇಶ್ವರಂ') || lower.includes('मल्लेश्वरम')) {
+    area = 'Malleshwaram';
   }
 
   // 4. Trade / Business extraction
@@ -765,7 +772,7 @@ export function parseOneShotVoiceOnboarding(
     role,
     name,
     phone,
-    area: area || 'B.H. Road',
+    area: area || 'Majestic',
     tradeOrBusiness:
       tradeOrBusiness || (role === 'employer' ? 'Local Business' : 'Daily Shift Worker'),
   };

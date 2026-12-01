@@ -141,7 +141,7 @@ export default function ElevenLabsVoiceSheet({
             </div>
             <p className="text-[11px] font-semibold text-white/90 mt-2 text-center">
               {isListening
-                ? 'Try saying: “Electrician near Chickpet”, “Plumber above 800”, or “ಡ್ರೈವರ್ ಕೆಲಸ ಬೇಕು”'
+                ? 'Try saying: “Electrician near Majestic”, “Plumber in Indiranagar”, or “ಡ್ರೈವರ್ ಕೆಲಸ ಬೇಕು”'
                 : 'Tap Speak Now below to search or post by voice'}
             </p>
           </div>
@@ -199,7 +199,7 @@ export default function ElevenLabsVoiceSheet({
               type="text"
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
-              placeholder="Or type command (e.g. Electrician near Chickpet ₹750)..."
+              placeholder="Or type command (e.g. Electrician near Majestic ₹750)..."
               className="flex-1 min-h-[42px] px-3.5 bg-[#FAF8F5] border border-stone-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <button

@@ -1,5 +1,5 @@
 {
-  "name": "kelsa-mitra-tumakuru",
+  "name": "kelsa-mitra-bengaluru",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,7 +8,11 @@
     "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview --port 3000 --host 0.0.0.0",
-    "lint": "tsc"
+    "lint": "tsc",
+    "hooks:install": "bash scripts/install-hooks.sh",
+    "commit:analyze": "node scripts/whack-commit.mjs --analyze",
+    "readme:preview": "node scripts/generate-readme.mjs --dry-run",
+    "readme:generate": "node scripts/generate-readme.mjs --write"
   },
   "dependencies": {
     "@elevenlabs/react": "^1.24.0",
@@ -35,6 +39,7 @@
     "postcss": "^8.4.38",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.5.3",
-    "vite": "^5.3.4"
+    "vite": "^5.3.4",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

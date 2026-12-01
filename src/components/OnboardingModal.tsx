@@ -58,12 +58,13 @@ interface QaMessage {
 }
 
 const AREA_OPTIONS = [
-  { value: 'B.H. Road', label: 'B.H. Road', kn: 'ಬಿ.ಹೆಚ್. ರೋಡ್' },
+  { value: 'Majestic', label: 'Majestic', kn: 'ಮೆಜೆಸ್ಟಿಕ್' },
   { value: 'Chickpet', label: 'Chickpet', kn: 'ಚಿಕ್ಕಪೇಟೆ' },
-  { value: 'Kyathsandra', label: 'Kyathsandra', kn: 'ಕ್ಯಾತ್ಸಂದ್ರ' },
-  { value: 'APMC Yard', label: 'APMC Yard', kn: 'ಎಪಿಎಂಸಿ ಯಾರ್ಡ್' },
-  { value: 'Industrial Area', label: 'Industrial Area', kn: 'ಕೈಗಾರಿಕಾ ಪ್ರದೇಶ' },
-  { value: 'Main Market', label: 'Main Market', kn: 'ಮುಖ್ಯ ಮಾರುಕಟ್ಟೆ' },
+  { value: 'KR Market', label: 'KR Market', kn: 'ಕೆ.ಆರ್. ಮಾರುಕಟ್ಟೆ' },
+  { value: 'Yeshwanthpur', label: 'Yeshwanthpur APMC', kn: 'ಯಶವಂತಪುರ ಎಪಿಎಂಸಿ' },
+  { value: 'Peenya', label: 'Peenya Industrial', kn: 'ಪೀಣ್ಯ ಕೈಗಾರಿಕಾ ಪ್ರದೇಶ' },
+  { value: 'Jayanagar', label: 'Jayanagar', kn: 'ಜಯನಗರ' },
+  { value: 'Indiranagar', label: 'Indiranagar', kn: 'ಇಂದಿರಾನಗರ' },
 ];
 
 function cleanTranscript(text: string): string {
@@ -128,23 +129,29 @@ function detectConfirmation(text: string): 'yes' | 'no' | null {
 
 function detectAreaFromSpeech(text: string): string | null {
   const t = text.toLowerCase();
+  if (t.includes('majestic') || t.includes('ಮೆಜೆಸ್ಟಿಕ್') || t.includes('मेजेस्टिक')) {
+    return 'Majestic';
+  }
   if (t.includes('chickpet') || t.includes('ಚಿಕ್ಕಪೇಟ') || t.includes('ಚಿಕ್‌ಪೇಟ') || t.includes('चिकपेट')) {
     return 'Chickpet';
   }
-  if (t.includes('kyath') || t.includes('ಕ್ಯಾತ್ಸಂದ್ರ') || t.includes('क्याथ')) {
-    return 'Kyathsandra';
+  if (t.includes('kr market') || t.includes('k.r') || t.includes('ಕೆ.ಆರ್') || t.includes('ಮಾರುಕಟ್ಟೆ') || t.includes('market')) {
+    return 'KR Market';
   }
-  if (t.includes('apmc') || t.includes('ಎಪಿಎಂಸಿ') || t.includes('ಮಾರ್ಕೆಟ್') || t.includes('market')) {
-    return 'APMC Yard';
+  if (t.includes('yeshwanthpur') || t.includes('yashwanthpur') || t.includes('ಯಶವಂತಪುರ') || t.includes('यशवंतपुर') || t.includes('apmc') || t.includes('ಎಪಿಎಂಸಿ')) {
+    return 'Yeshwanthpur';
   }
-  if (t.includes('vasanth') || t.includes('ವಸಂತ') || t.includes('industrial') || t.includes('ಕೈಗಾರಿಕಾ')) {
-    return 'Industrial Area';
+  if (t.includes('peenya') || t.includes('ಪೀಣ್ಯ') || t.includes('पीण्या') || t.includes('industrial') || t.includes('ಕೈಗಾರಿಕಾ')) {
+    return 'Peenya';
   }
-  if (t.includes('siddaganga') || t.includes('ಸಿದ್ಧಗಂಗಾ')) {
-    return 'Siddaganga Extn';
+  if (t.includes('jayanagar') || t.includes('ಜಯನಗರ') || t.includes('जयनगर')) {
+    return 'Jayanagar';
   }
-  if (t.includes('b.h') || t.includes('bh road') || t.includes('ಬಿ.ಹೆಚ್')) {
-    return 'B.H. Road';
+  if (t.includes('indiranagar') || t.includes('ಇಂದಿರಾನಗರ') || t.includes('इंदिरानगर')) {
+    return 'Indiranagar';
+  }
+  if (t.includes('koramangala') || t.includes('ಕೋರಮಂಗಲ') || t.includes('कोरमंगला')) {
+    return 'Koramangala';
   }
   return null;
 }
@@ -247,7 +254,7 @@ export default function OnboardingModal({
   const [name, setName] = useState(currentUser?.name || '');
   const [phone, setPhone] = useState(currentUser?.phone || '');
   const [role, setRole] = useState<'worker' | 'employer'>(currentUser?.role || 'worker');
-  const [area, setArea] = useState(currentUser?.area || 'B.H. Road');
+  const [area, setArea] = useState(currentUser?.area || 'Majestic');
   const [tradeOrBusiness, setTradeOrBusiness] = useState(currentUser?.tradeOrBusiness || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -302,13 +309,13 @@ export default function OnboardingModal({
       setName(currentUser.name);
       setPhone(currentUser.phone);
       setRole(currentUser.role);
-      setArea((currentUser.area || 'B.H. Road').replace(/,\s*Tumakuru/gi, '').trim());
+      setArea((currentUser.area || 'Majestic').replace(/,\s*(Tumakuru|Bengaluru)/gi, '').trim());
       setTradeOrBusiness(currentUser.tradeOrBusiness || '');
     } else {
       setName('');
       setPhone('');
       setRole('worker');
-      setArea('B.H. Road');
+      setArea('Majestic');
       setTradeOrBusiness('');
     }
     setError('');
@@ -666,7 +673,7 @@ export default function OnboardingModal({
     }
     const cleanDetails = cleanTranscript(spokenDetails);
     const matchedArea = detectAreaFromSpeech(cleanDetails);
-    const finalArea = matchedArea || areaRef.current || 'B.H. Road';
+    const finalArea = matchedArea || areaRef.current || 'Majestic';
     const finalTrade =
       cleanDetails ||
       (roleRef.current === 'employer' ? 'Local Business' : 'Daily Shift Worker');
@@ -917,7 +924,7 @@ export default function OnboardingModal({
         name: cleanTranscript(name),
         phone: digitsOnly,
         role,
-        area: area.trim() || 'B.H. Road',
+        area: area.trim() || 'Majestic',
         tradeOrBusiness:
           tradeOrBusiness.trim() ||
           (role === 'employer' ? 'Local Business' : 'Daily Shift Worker'),

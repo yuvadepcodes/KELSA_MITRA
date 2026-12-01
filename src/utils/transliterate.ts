@@ -56,12 +56,17 @@ const KNOWN_TERMS: Array<{ en: string; kn: string; hi: string }> = [
   { en: 'Hardware Shop', kn: 'ಹಾರ್ಡ್‌ವೇರ್ ಅಂಗಡಿ', hi: 'हार्डवेयर दुकान' },
   { en: 'Chickpet', kn: 'ಚಿಕ್ಕಪೇಟೆ', hi: 'चिकपेट' },
   { en: 'Chickpet', kn: 'ಚಿಕ್‌ಪೇಟೆ', hi: 'चिकपेट' },
-  { en: 'Kyathsandra', kn: 'ಕ್ಯಾತ್ಸಂದ್ರ', hi: 'क्याथसंद्रा' },
-  { en: 'APMC Yard', kn: 'ಎಪಿಎಂಸಿ ಯಾರ್ಡ್', hi: 'एपीएमसी यार्ड' },
-  { en: 'B.H. Road', kn: 'ಬಿ.ಹೆಚ್. ರೋಡ್', hi: 'बी.एच. रोड' },
-  { en: 'B.H. Road', kn: 'ಬಿ.ಹೆಚ್. ರಸ್ತೆ', hi: 'बी.एच. रोड' },
-  { en: 'Industrial Area', kn: 'ಕೈಗಾರಿಕಾ ಪ್ರದೇಶ', hi: 'औद्योगिक क्षेत्र' },
-  { en: 'Main Market', kn: 'ಮುಖ್ಯ ಮಾರುಕಟ್ಟೆ', hi: 'मुख्य बाज़ार' },
+  { en: 'Majestic', kn: 'ಮೆಜೆಸ್ಟಿಕ್', hi: 'मेजेस्टिक' },
+  { en: 'KR Market', kn: 'ಕೆ.ಆರ್. ಮಾರುಕಟ್ಟೆ', hi: 'के.आर. मार्केट' },
+  { en: 'Yeshwanthpur', kn: 'ಯಶವಂತಪುರ', hi: 'यशवंतपुर' },
+  { en: 'Yeshwanthpur APMC', kn: 'ಯಶವಂತಪುರ ಎಪಿಎಂಸಿ', hi: 'यशवंतपुर एपीएमसी' },
+  { en: 'Peenya', kn: 'ಪೀಣ್ಯ', hi: 'पीण्या' },
+  { en: 'Peenya Industrial', kn: 'ಪೀಣ್ಯ ಕೈಗಾರಿಕಾ ಪ್ರದೇಶ', hi: 'पीण्या औद्योगिक क्षेत्र' },
+  { en: 'Jayanagar', kn: 'ಜಯನಗರ', hi: 'जयनगर' },
+  { en: 'Indiranagar', kn: 'ಇಂದಿರಾನಗರ', hi: 'इंदिरानगर' },
+  { en: 'Koramangala', kn: 'ಕೋರಮಂಗಲ', hi: 'कोरमंगला' },
+  { en: 'Malleshwaram', kn: 'ಮಲ್ಲೇಶ್ವರಂ', hi: 'मल्लेश्वरम' },
+  { en: 'Bengaluru', kn: 'ಬೆಂಗಳೂರು', hi: 'बेंगलुरु' },
 ];
 
 const KANNADA_REGEX = /[\u0C80-\u0CFF]/;
@@ -362,7 +367,7 @@ function latinWordToIndic(word: string, target: 'kn' | 'hi'): string {
 
 export function cleanDisplayPunctuation(text: string): string {
   return text.trim().replace(/[।.]+$/g, (m, offset, str) => {
-    // Keep abbreviations like B.H. Road, strip single trailing period from voice STT
+    // Keep abbreviations like K.R. Market, strip single trailing period from voice STT
     const before = str.slice(0, offset);
     if (/\b[A-Za-z]$/.test(before)) return m;
     return '';

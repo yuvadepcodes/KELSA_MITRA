@@ -286,6 +286,12 @@ async function createServer() {
     await mod.default(req, res);
   });
 
+  // MacroDroid Free Android SMS & Missed-Call Gateway
+  app.all('/api/sms/macrodroid', async (req: Request, res: Response) => {
+    const mod = await import('./api/sms/macrodroid.ts');
+    await mod.default(req, res);
+  });
+
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

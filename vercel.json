@@ -3,7 +3,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/).*)",
+      "source": "/((?!api/|assets/|sw\\.js|manifest\\.webmanifest|workbox-|pwa-|apple-touch-icon\\.png|icon\\.svg).*)",
       "destination": "/index.html"
     }
   ]

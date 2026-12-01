@@ -62,7 +62,7 @@ export default function AccountProfileView({
   const [role, setRole] = useState<'worker' | 'employer'>(currentUser?.role || activeRole);
   const [name, setName] = useState(currentUser?.name || '');
   const [phone, setPhone] = useState(currentUser?.phone || '');
-  const [area, setArea] = useState(currentUser?.area || 'B.H. Road');
+  const [area, setArea] = useState(currentUser?.area || 'Majestic');
   const [tradeOrBusiness, setTradeOrBusiness] = useState(
     currentUser?.tradeOrBusiness || ''
   );
@@ -89,7 +89,7 @@ export default function AccountProfileView({
       setRole(currentUser.role);
       setName(localizeDisplayName(currentUser.name, lang));
       setPhone(currentUser.phone);
-      setArea((currentUser.area || 'B.H. Road').replace(/,\s*Tumakuru/gi, '').trim());
+      setArea((currentUser.area || 'Majestic').replace(/,\s*(Tumakuru|Bengaluru)/gi, '').trim());
       setTradeOrBusiness(
         currentUser.tradeOrBusiness ? localizeDisplayName(currentUser.tradeOrBusiness, lang) : ''
       );
@@ -107,7 +107,7 @@ export default function AccountProfileView({
       setRole(activeRole);
       setName('');
       setPhone('');
-      setArea('B.H. Road');
+      setArea('Majestic');
       setTradeOrBusiness('');
       setJobsCompleted(0);
       setExperience('New');
@@ -419,16 +419,18 @@ export default function AccountProfileView({
                   list="kelsa-area-options"
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
-                  placeholder="e.g. Chickpet, MG Road, Industrial Area"
+                  placeholder="e.g. Majestic, Chickpet, Indiranagar"
                   className="w-full min-h-[44px] px-3.5 bg-[#FAF8F5] border border-stone-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
                 />
                 <datalist id="kelsa-area-options">
-                  <option value="B.H. Road" />
+                  <option value="Majestic" />
                   <option value="Chickpet" />
-                  <option value="APMC Yard" />
-                  <option value="Kyathsandra" />
-                  <option value="Industrial Area" />
-                  <option value="Main Market" />
+                  <option value="KR Market" />
+                  <option value="Yeshwanthpur" />
+                  <option value="Peenya" />
+                  <option value="Jayanagar" />
+                  <option value="Indiranagar" />
+                  <option value="Koramangala" />
                 </datalist>
               </div>
             </div>

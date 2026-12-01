@@ -7,22 +7,25 @@ import {
   Clock, Wallet, SlidersHorizontal, Star, Search, Check, User, Send
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import TumakuruRadar from './components/TumakuruRadar';
+import BengaluruRadar from './components/BengaluruRadar';
 import JobConnectModal from './components/JobConnectModal';
 import OnboardingModal from './components/OnboardingModal';
 import ElevenLabsVoiceSheet, { TranscriptEntry } from './components/ElevenLabsVoiceSheet';
 import AccountProfileView from './components/AccountProfileView';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import {
   Job,
   Worker,
   ShiftApplication,
   PayoutRecord,
-  TUMAKURU_LOCALITIES,
-  INITIAL_TUMAKURU_JOBS,
-  INITIAL_TUMAKURU_WORKERS,
+  BENGALURU_LOCALITIES,
+  INITIAL_BENGALURU_JOBS,
+  INITIAL_BENGALURU_WORKERS,
   INITIAL_PAYOUT_HISTORY,
   fetchWorkersFromSupabase,
   submitShiftApplication,
+  fetchUserShiftApplications,
 } from './services/jobService';
 import {
   UserAccount,
@@ -113,10 +116,11 @@ export default function App() {
   const [voiceFilter, setVoiceFilter] = useState<VoiceFilter | null>(null);
 
   // Marketplace Data
-  const [jobs, setJobs] = useState<Job[]>(INITIAL_TUMAKURU_JOBS);
-  const [workers, setWorkers] = useState<Worker[]>(INITIAL_TUMAKURU_WORKERS);
-  const [selectedJobId, setSelectedJobId] = useState<string>(INITIAL_TUMAKURU_JOBS[0].id);
+  const [jobs, setJobs] = useState<Job[]>(INITIAL_BENGALURU_JOBS);
+  const [workers, setWorkers] = useState<Worker[]>(INITIAL_BENGALURU_WORKERS);
+  const [selectedJobId, setSelectedJobId] = useState<string>(INITIAL_BENGALURU_JOBS[0].id);
   const [modalJob, setModalJob] = useState<Job | null>(null);
+  const [pendingShiftJob, setPendingShiftJob] = useState<Job | null>(null);
   const [myShifts, setMyShifts] = useState<ShiftApplication[]>([]);
   const [payouts] = useState<PayoutRecord[]>(INITIAL_PAYOUT_HISTORY);
   const [invitedWorkerIds, setInvitedWorkerIds] = useState<string[]>([]);
@@ -138,7 +142,7 @@ export default function App() {
   const [employerDraft, setEmployerDraft] = useState('');
   const [employerWage, setEmployerWage] = useState(700);
   const [employerHeadcount, setEmployerHeadcount] = useState(2);
-  const [employerArea, setEmployerArea] = useState('B.H. Road, Tumakuru');
+  const [employerArea, setEmployerArea] = useState('Majestic, Bengaluru');
   const [employerPhone, setEmployerPhone] = useState(() => getStoredCurrentUser()?.phone || '+91 98450 55443');
   const [employerParsedPreview, setEmployerParsedPreview] = useState(false);
 
@@ -158,6 +162,15 @@ export default function App() {
     currentUserRef.current = currentUser;
     if (currentUser?.phone) {
       setEmployerPhone(currentUser.phone);
+      let active = true;
+      fetchUserShiftApplications(currentUser.phone, jobsRef.current).then((loadedShifts) => {
+        if (active) setMyShifts(loadedShifts);
+      });
+      return () => {
+        active = false;
+      };
+    } else {
+      setMyShifts([]);
     }
   }, [currentUser]);
 
@@ -221,19 +234,17 @@ export default function App() {
     setPlayingId((curr) => (curr === id ? null : curr));
   };
 
-  const handleConfirmShift = (job: Job) => {
+  const confirmShiftWithPhone = async (job: Job, workerPhone: string) => {
     const exists = myShifts.some((s) => s.job.id === job.id);
     if (!exists) {
-      submitShiftApplication(job.id, '+91 94480 00000').catch(() => {});
-      setMyShifts((prev) => [
-        {
-          id: `app-${Date.now()}`,
-          job,
-          status: 'Shift Confirmed',
-          appliedAt: 'Just now',
-        },
-        ...prev,
-      ]);
+      const saved = await submitShiftApplication(job, workerPhone);
+      const entry: ShiftApplication = saved || {
+        id: `app-${Date.now()}`,
+        job,
+        status: 'Shift Confirmed',
+        appliedAt: 'Just now',
+      };
+      setMyShifts((prev) => (prev.some((s) => s.job.id === job.id) ? prev : [entry, ...prev]));
       confetti({ particleCount: 55, spread: 70, origin: { y: 0.75 } });
     }
     setModalJob(null);
@@ -241,6 +252,23 @@ export default function App() {
       lang === 'kn' ? 'ಶಿಫ್ಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ' : 'Shift Confirmed',
       `${job.employer} · ${job.shiftTime} (${job.location})`
     );
+  };
+
+  const handleConfirmShift = (job: Job) => {
+    const activePhone = currentUserRef.current?.phone?.trim();
+    if (!activePhone) {
+      setPendingShiftJob(job);
+      setModalJob(null);
+      setIsOnboardingOpen(true);
+      showToast(
+        lang === 'kn' ? 'ಫೋನ್ ನಂಬರ್ ದೃಢೀಕರಿಸಿ' : 'Sign In to Confirm Shift',
+        lang === 'kn'
+          ? 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ ಶಿಫ್ಟ್ ಬುಕ್ ಮಾಡಿ'
+          : 'Enter or speak your mobile number to confirm this shift'
+      );
+      return;
+    }
+    void confirmShiftWithPhone(job, activePhone);
   };
 
   const handleVoiceCommandText = async (spokenText: string) => {
@@ -257,7 +285,7 @@ export default function App() {
     if (parsed.intent === 'createJob') {
       const created = await createJobRecord({
         title: parsed.skill || clean.slice(0, 48),
-        area: parsed.area || 'B.H. Road, Tumakuru',
+        area: parsed.area || 'Majestic, Bengaluru',
         wage: parsed.minWage || 700,
         workersCount: parsed.headcount || 1,
         employerName: currentUserRef.current?.name,
@@ -375,27 +403,42 @@ export default function App() {
   }) => {
     const saved = await upsertUserAccount(params);
     setCurrentUser(saved);
+    currentUserRef.current = saved;
     setRole(saved.role);
     if (saved.role === 'worker') {
       setWorkerSection('discover');
     }
     setIsOnboardingOpen(false);
-    showToast('Account Saved', `Signed in as ${saved.name} (${saved.role})`);
+    if (pendingShiftJob) {
+      const queuedJob = pendingShiftJob;
+      setPendingShiftJob(null);
+      await confirmShiftWithPhone(queuedJob, saved.phone);
+    } else {
+      showToast('Account Saved', `Signed in as ${saved.name} (${saved.role})`);
+    }
   };
 
   const handleExistingUserLogin = (existingUser: UserAccount) => {
     setCurrentUser(existingUser);
+    currentUserRef.current = existingUser;
     setRole(existingUser.role);
     if (existingUser.role === 'worker') {
       setWorkerSection('discover');
     }
     setIsOnboardingOpen(false);
-    showToast('Welcome Back', `Signed in as ${existingUser.name} (${existingUser.role})`);
+    if (pendingShiftJob) {
+      const queuedJob = pendingShiftJob;
+      setPendingShiftJob(null);
+      void confirmShiftWithPhone(queuedJob, existingUser.phone);
+    } else {
+      showToast('Welcome Back', `Signed in as ${existingUser.name} (${existingUser.role})`);
+    }
   };
 
   const handleSignOutUser = () => {
     setStoredCurrentUser(null);
     setCurrentUser(null);
+    setPendingShiftJob(null);
     setMyShifts([]);
   };
 
@@ -540,8 +583,10 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Profile Pill + Locality Selector + Language Switcher */}
+          {/* Zone 3: Profile Pill + Install PWA + Locality Selector + Language Switcher */}
           <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton lang={lang} />
+
             <button
               type="button"
               onClick={() => {
@@ -571,10 +616,10 @@ export default function App() {
               <select
                 value={selectedLocality}
                 onChange={(e) => setSelectedLocality(e.target.value)}
-                aria-label="Select Tumakuru Locality"
+                aria-label="Select Bengaluru Locality"
                 className="bg-transparent text-xs font-bold text-[#14171A] focus:outline-none cursor-pointer"
               >
-                {TUMAKURU_LOCALITIES.map((loc) => (
+                {BENGALURU_LOCALITIES.map((loc) => (
                   <option key={loc.id} value={loc.id}>
                     {lang === 'kn' ? loc.kn : loc.label}
                   </option>
@@ -963,7 +1008,7 @@ export default function App() {
                   mobileDisplay === 'map' ? 'block' : 'hidden lg:block'
                 }`}
               >
-                <TumakuruRadar
+                <BengaluruRadar
                   mode="jobs"
                   jobs={filteredJobs.length ? filteredJobs : jobs}
                   lang={lang}
@@ -990,7 +1035,7 @@ export default function App() {
                     {lang === 'kn' ? 'ನನ್ನ ದೃಢೀಕರಿಸಿದ ಶಿಫ್ಟ್‌ಗಳು' : 'My Active Shifts'}
                   </h2>
                   <p className="text-xs text-stone-500">
-                    Shifts you accepted or called today in Tumakuru.
+                    Shifts you accepted or called today in Bengaluru.
                   </p>
                 </div>
                 <button
@@ -1007,7 +1052,7 @@ export default function App() {
                   <Briefcase className="w-8 h-8 text-stone-400 mx-auto" />
                   <p className="text-sm font-bold text-[#14171A]">No active shifts yet today</p>
                   <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                    Tap “Accept / Call” on any nearby Tumakuru job to lock in your shift and owner contact.
+                    Tap “Accept / Call” on any nearby Bengaluru job to lock in your shift and owner contact.
                   </p>
                   <button
                     type="button"
@@ -1208,11 +1253,13 @@ export default function App() {
                       onChange={(e) => setEmployerArea(e.target.value)}
                       className="w-full px-3 py-2.5 bg-[#FAF8F5] border border-stone-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
                     >
-                      <option value="B.H. Road, Tumakuru">B.H. Road</option>
-                      <option value="Kyathsandra, Tumakuru">Kyathsandra</option>
-                      <option value="APMC Yard, Tumakuru">APMC Yard</option>
-                      <option value="Vasanthnarasapura Sheds">Vasanthnarasapura</option>
-                      <option value="Chickpet, Tumakuru">Chickpet</option>
+                      <option value="Majestic, Bengaluru">Majestic</option>
+                      <option value="Chickpet, Bengaluru">Chickpet</option>
+                      <option value="KR Market, Bengaluru">KR Market</option>
+                      <option value="Yeshwanthpur APMC, Bengaluru">Yeshwanthpur APMC</option>
+                      <option value="Peenya Industrial, Bengaluru">Peenya Industrial</option>
+                      <option value="Jayanagar, Bengaluru">Jayanagar</option>
+                      <option value="Indiranagar, Bengaluru">Indiranagar</option>
                     </select>
                   </div>
                   <div>
@@ -1269,7 +1316,7 @@ export default function App() {
               </div>
 
               {employerView === 'map' ? (
-                <TumakuruRadar
+                <BengaluruRadar
                   mode="workers"
                   workers={workers}
                   lang={lang}
@@ -1599,6 +1646,9 @@ export default function App() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Offline Status Banner */}
+      <OfflineIndicator lang={lang} />
     </div>
   );
 }

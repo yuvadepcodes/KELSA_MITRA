@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E2227" />
+      <stop offset="100%" stop-color="#14171A" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#F59E0B" stroke-opacity="0.18" stroke-width="8" />
+  <circle cx="256" cy="256" r="142" fill="none" stroke="#EA580C" stroke-opacity="0.28" stroke-width="6" />
+  <!-- Microphone Capsule -->
+  <rect x="214" y="128" width="84" height="148" rx="42" fill="url(#accentGrad)" />
+  <!-- Microphone Cradle & Stand -->
+  <path d="M168 236v18c0 48.6 39.4 88 88 88s88-39.4 88-88v-18" fill="none" stroke="#FAF8F5" stroke-width="22" stroke-linecap="round" />
+  <line x1="256" y1="342" x2="256" y2="394" stroke="#FAF8F5" stroke-width="22" stroke-linecap="round" />
+  <line x1="202" y1="394" x2="310" y2="394" stroke="#FAF8F5" stroke-width="22" stroke-linecap="round" />
+  <!-- Live Emerald Status Dot -->
+  <circle cx="372" cy="144" r="24" fill="#10B981" stroke="#14171A" stroke-width="8" />
+</svg>

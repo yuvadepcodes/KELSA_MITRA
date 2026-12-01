@@ -79,16 +79,18 @@ function formatRelativeTime(isoDate?: string): string {
   return `${Math.floor(diffHours / 24)}d ago`;
 }
 
-export const TUMAKURU_LOCALITIES = [
+export const BENGALURU_LOCALITIES = [
   { id: 'all', label: 'All Areas', kn: 'ಎಲ್ಲಾ ಪ್ರದೇಶಗಳು' },
-  { id: 'B.H. Road', label: 'B.H. Road', kn: 'ಬಿ.ಹೆಚ್. ರಸ್ತೆ' },
-  { id: 'Kyathsandra', label: 'Kyathsandra', kn: 'ಕ್ಯಾತ್ಸಂದ್ರ' },
-  { id: 'APMC Yard', label: 'APMC Yard', kn: 'ಎಪಿಎಂಸಿ ಯಾರ್ಡ್' },
-  { id: 'Vasanthnarasapura', label: 'Industrial Area', kn: 'ಕೈಗಾರಿಕಾ ಪ್ರದೇಶ' },
-  { id: 'Chickpet', label: 'Chickpet', kn: 'ಚಿಕ್‌ಪೇಟೆ' },
+  { id: 'Majestic', label: 'Majestic', kn: 'ಮೆಜೆಸ್ಟಿಕ್' },
+  { id: 'Chickpet', label: 'Chickpet', kn: 'ಚಿಕ್ಕಪೇಟೆ' },
+  { id: 'KR Market', label: 'KR Market', kn: 'ಕೆ.ಆರ್. ಮಾರುಕಟ್ಟೆ' },
+  { id: 'Yeshwanthpur', label: 'Yeshwanthpur APMC', kn: 'ಯಶವಂತಪುರ ಎಪಿಎಂಸಿ' },
+  { id: 'Peenya', label: 'Peenya Industrial', kn: 'ಪೀಣ್ಯ ಕೈಗಾರಿಕಾ ಪ್ರದೇಶ' },
+  { id: 'Jayanagar', label: 'Jayanagar', kn: 'ಜಯನಗರ' },
+  { id: 'Indiranagar', label: 'Indiranagar', kn: 'ಇಂದಿರಾನಗರ' },
 ];
 
-export const INITIAL_TUMAKURU_JOBS: Job[] = [
+export const INITIAL_BENGALURU_JOBS: Job[] = [
   {
     id: 'j1',
     titleKannada: 'ದ್ವಿಚಕ್ರ ವಾಹನ ಮೆಕ್ಯಾನಿಕ್ / ಪಂಕ್ಚರ್ ಟೆಕ್',
@@ -99,11 +101,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '9:00 AM – 6:30 PM',
     slotsLeft: 1,
-    location: 'B.H. Road, Tumakuru',
-    areaTag: 'B.H. Road',
-    distanceKm: 1.2,
-    commuteNote: '12 min walk',
-    pincode: '572101',
+    location: 'Majestic, Bengaluru',
+    areaTag: 'Majestic',
+    distanceKm: 0.9,
+    commuteNote: '8 min walk',
+    pincode: '560009',
     employer: 'Sri Vinayaka Auto Garage',
     ownerName: 'Prakash Gowda',
     verifiedEmployer: true,
@@ -111,9 +113,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '10m ago',
     urgency: 'Immediate',
     paymentMode: 'Evening UPI',
-    description: 'Immediate opening for bike servicing, puncture repair, and engine oil change. Tools provided at garage.',
-    descriptionKannada: 'ಶ್ರೀ ವಿನಾಯಕ ಆಟೋ ಗ್ಯಾರೇಜ್, ಬಿ.ಹೆಚ್. ರಸ್ತೆ. ತಕ್ಷಣ ಕೆಲಸ ಪ್ರಾರಂಭ, ಸಂಜೆ ಯುಪಿಐ ಪಾವತಿ.',
-    latLng: [13.3415, 77.1062],
+    description: 'Immediate opening for bike servicing, puncture repair, and engine oil change near Majestic Bus Stand.',
+    descriptionKannada: 'ಶ್ರೀ ವಿನಾಯಕ ಆಟೋ ಗ್ಯಾರೇಜ್, ಮೆಜೆಸ್ಟಿಕ್, ಬೆಂಗಳೂರು. ತಕ್ಷಣ ಕೆಲಸ ಪ್ರಾರಂಭ, ಸಂಜೆ ಯುಪಿಐ ಪಾವತಿ.',
+    latLng: [12.9767, 77.5713],
   },
   {
     id: 'j2',
@@ -125,11 +127,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '8:00 AM – 5:00 PM',
     slotsLeft: 2,
-    location: 'Kyathsandra, Tumakuru',
-    areaTag: 'Kyathsandra',
-    distanceKm: 2.8,
-    commuteNote: '10 min auto/bus',
-    pincode: '572104',
+    location: 'Jayanagar 4th Block, Bengaluru',
+    areaTag: 'Jayanagar',
+    distanceKm: 4.5,
+    commuteNote: '15 min metro/bus',
+    pincode: '560011',
     employer: 'Maruthi Residential Site',
     ownerName: 'Nagaraj Contractor',
     verifiedEmployer: true,
@@ -137,9 +139,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '24m ago',
     urgency: 'Immediate',
     paymentMode: 'Evening Cash',
-    description: '3 days work for residential foundation cementing and brick shifting near Kyathsandra railway gate.',
-    descriptionKannada: 'ಕ್ಯಾತ್ಸಂದ್ರ ವಸತಿ ಕಟ್ಟಡ ಕೆಲಸ. 3 ದಿನಗಳ ಕೆಲಸ, ಪ್ರತಿದಿನ ಸಂಜೆ ನಗದು ಪಾವತಿ.',
-    latLng: [13.3106, 77.1636],
+    description: '3 days work for residential foundation cementing and brick shifting near Jayanagar 4th Block.',
+    descriptionKannada: 'ಜಯನಗರ 4ನೇ ಬ್ಲಾಕ್ ವಸತಿ ಕಟ್ಟಡ ಕೆಲಸ. 3 ದಿನಗಳ ಕೆಲಸ, ಪ್ರತಿದಿನ ಸಂಜೆ ನಗದು ಪಾವತಿ.',
+    latLng: [12.9308, 77.5838],
   },
   {
     id: 'j3',
@@ -151,11 +153,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/shift',
     shiftTime: '6:00 AM – 1:00 PM',
     slotsLeft: 4,
-    location: 'Tumakuru APMC Market Yard',
-    areaTag: 'APMC Yard',
-    distanceKm: 3.5,
-    commuteNote: '15 min city bus',
-    pincode: '572103',
+    location: 'Yeshwanthpur APMC Yard, Bengaluru',
+    areaTag: 'Yeshwanthpur',
+    distanceKm: 4.8,
+    commuteNote: '15 min Namma Metro',
+    pincode: '560022',
     employer: 'Basaveshwara Grain Traders',
     ownerName: 'Shivakumar Shetty',
     verifiedEmployer: true,
@@ -163,9 +165,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '45m ago',
     urgency: 'Immediate',
     paymentMode: 'Evening Cash',
-    description: 'Morning shift 6 AM – 1 PM ragi & paddy sack loading. Breakfast and tea provided on site.',
-    descriptionKannada: 'ಬೆಳಿಗ್ಗೆ 6 ರಿಂದ ಮಧ್ಯಾಹ್ನ 1 ಗಂಟೆ ಪಾಳಿ. ರಾಗಿ ಮತ್ತು ಭತ್ತದ ಚೀಲ ಲೋಡಿಂಗ್. ತಿಂಡಿ ಸೌಲಭ್ಯವಿದೆ.',
-    latLng: [13.3568, 77.0842],
+    description: 'Morning shift 6 AM – 1 PM ragi & paddy sack loading at Yeshwanthpur APMC Yard. Breakfast and tea provided.',
+    descriptionKannada: 'ಯಶವಂತಪುರ ಎಪಿಎಂಸಿ ಯಾರ್ಡ್ ಬೆಳಿಗ್ಗೆ 6 ರಿಂದ ಮಧ್ಯಾಹ್ನ 1 ಗಂಟೆ ಪಾಳಿ. ತಿಂಡಿ ಸೌಲಭ್ಯವಿದೆ.',
+    latLng: [13.0250, 77.5517],
   },
   {
     id: 'j4',
@@ -177,11 +179,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '8:30 AM – 6:00 PM',
     slotsLeft: 2,
-    location: 'Vasanthnarasapura Industrial Shed',
-    areaTag: 'Vasanthnarasapura',
-    distanceKm: 6.4,
-    commuteNote: 'KSRTC Bus #14',
-    pincode: '572128',
+    location: 'Peenya Industrial Area, Bengaluru',
+    areaTag: 'Peenya',
+    distanceKm: 7.4,
+    commuteNote: 'Green Line Metro',
+    pincode: '560058',
     employer: 'Siddalingeshwara Fab Works',
     ownerName: 'Mahesh Patil',
     verifiedEmployer: true,
@@ -189,9 +191,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '1h ago',
     urgency: 'Weekly Contract',
     paymentMode: 'Weekly UPI',
-    description: 'Weekly industrial truss and gate welding contract. Direct bus route from Tumakuru KSRTC Bus Stand.',
-    descriptionKannada: 'ವಸಂತನರಸಾಪುರ ಕೈಗಾರಿಕಾ ಶೆಡ್‌ನಲ್ಲಿ ವಾರದ ವೆಲ್ಡಿಂಗ್ ಗುತ್ತಿಗೆ. ಬಸ್ ಸೌಲಭ್ಯ ಲಭ್ಯವಿದೆ.',
-    latLng: [13.4285, 77.0882],
+    description: 'Weekly industrial truss and gate welding contract in Peenya 2nd Stage. Direct Green Line Metro connectivity.',
+    descriptionKannada: 'ಪೀಣ್ಯ ಕೈಗಾರಿಕಾ ಪ್ರದೇಶದಲ್ಲಿ ವಾರದ ವೆಲ್ಡಿಂಗ್ ಗುತ್ತಿಗೆ. ಮೆಟ್ರೋ ಸೌಲಭ್ಯ ಲಭ್ಯವಿದೆ.',
+    latLng: [13.0285, 77.5197],
   },
   {
     id: 'j5',
@@ -203,11 +205,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '9:30 AM – 7:30 PM',
     slotsLeft: 1,
-    location: 'Chickpet Main Road, Tumakuru',
+    location: 'Chickpet Main Road, Bengaluru',
     areaTag: 'Chickpet',
-    distanceKm: 0.9,
+    distanceKm: 1.0,
     commuteNote: '8 min walk',
-    pincode: '572101',
+    pincode: '560053',
     employer: 'Mahalakshmi Hardwares',
     ownerName: 'Raghavendra Gupta',
     verifiedEmployer: true,
@@ -215,9 +217,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '2h ago',
     urgency: 'Tomorrow',
     paymentMode: 'Evening UPI',
-    description: 'Full-time or monthly ₹18,000 option available. Pipe sorting, local delivery, and counter help.',
-    descriptionKannada: 'ಚಿಕ್‌ಪೇಟೆ ಮುಖ್ಯ ರಸ್ತೆ ಹಾರ್ಡ್‌ವೇರ್ ಅಂಗಡಿ. ದಿನಕ್ಕೆ 650 ಅಥವಾ ತಿಂಗಳಿಗೆ 18,000 ರೂಪಾಯಿ.',
-    latLng: [13.3380, 77.1105],
+    description: 'Full-time or monthly ₹18,000 option available in Chickpet. Pipe sorting, local delivery, and counter help.',
+    descriptionKannada: 'ಚಿಕ್ಕಪೇಟೆ ಮುಖ್ಯ ರಸ್ತೆ, ಬೆಂಗಳೂರು ಹಾರ್ಡ್‌ವೇರ್ ಅಂಗಡಿ. ದಿನಕ್ಕೆ 650 ಅಥವಾ ತಿಂಗಳಿಗೆ 18,000 ರೂಪಾಯಿ.',
+    latLng: [12.9698, 77.5778],
   },
   {
     id: 'j6',
@@ -229,11 +231,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/event',
     shiftTime: '7:00 AM – 4:00 PM',
     slotsLeft: 5,
-    location: 'Siddaganga Extn Marriage Hall',
-    areaTag: 'B.H. Road',
-    distanceKm: 2.1,
+    location: 'KR Market Circle, Bengaluru',
+    areaTag: 'KR Market',
+    distanceKm: 1.6,
     commuteNote: '10 min walk',
-    pincode: '572102',
+    pincode: '560002',
     employer: 'Sri Siddalinga Caterers',
     ownerName: 'Basavaraju K.',
     verifiedEmployer: true,
@@ -241,9 +243,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '3h ago',
     urgency: 'Tomorrow',
     paymentMode: 'Evening Cash',
-    description: 'Tomorrow 7 AM reporting. Buffet counter arrangement and pandal setup. Breakfast & lunch included.',
-    descriptionKannada: 'ನಾಳೆ ಬೆಳಿಗ್ಗೆ 7 ಗಂಟೆಗೆ ಸಿದ್ಧಗಂಗಾ ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಕಲ್ಯಾಣ ಮಂಟಪದಲ್ಲಿ ಕೆಲಸ. ಊಟ ಉಚಿತ.',
-    latLng: [13.3292, 77.1180],
+    description: 'Tomorrow 7 AM reporting near KR Market Kalyana Mantapa. Buffet counter arrangement and pandal setup.',
+    descriptionKannada: 'ನಾಳೆ ಬೆಳಿಗ್ಗೆ 7 ಗಂಟೆಗೆ ಕೆ.ಆರ್. ಮಾರುಕಟ್ಟೆ ಕಲ್ಯಾಣ ಮಂಟಪದಲ್ಲಿ ಕೆಲಸ. ಊಟ ಉಚಿತ.',
+    latLng: [12.9634, 77.5767],
   },
   {
     id: 'j7',
@@ -255,11 +257,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '9:00 AM – 6:00 PM',
     slotsLeft: 2,
-    location: 'Chickpet Central Bazaar',
+    location: 'Chickpet BVK Iyengar Road, Bengaluru',
     areaTag: 'Chickpet',
-    distanceKm: 1.4,
+    distanceKm: 1.2,
     commuteNote: '10 min walk',
-    pincode: '572101',
+    pincode: '560053',
     employer: 'Kaveri Electrical Works',
     ownerName: 'Suresh Babu',
     verifiedEmployer: true,
@@ -267,9 +269,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '18m ago',
     urgency: 'Immediate',
     paymentMode: 'Evening UPI',
-    description: 'Switchboard fitting, ceiling fan installation, and shop MCB wiring repair. Tester and ladder provided.',
-    descriptionKannada: 'ಚಿಕ್‌ಪೇಟೆ ಮುಖ್ಯ ರಸ್ತೆ. ಸ್ವಿಚ್‌ಬೋರ್ಡ್, ಫ್ಯಾನ್ ಫಿಟ್ಟಿಂಗ್ ಮತ್ತು ವೈರಿಂಗ್ ರಿಪೇರಿ ಕೆಲಸ. ಸಂಜೆ ಯುಪಿಐ ಪಾವತಿ.',
-    latLng: [13.3372, 77.1128],
+    description: 'Switchboard fitting, ceiling fan installation, and shop MCB wiring repair in Chickpet.',
+    descriptionKannada: 'ಚಿಕ್ಕಪೇಟೆ ಮುಖ್ಯ ರಸ್ತೆ. ಸ್ವಿಚ್‌ಬೋರ್ಡ್, ಫ್ಯಾನ್ ಫಿಟ್ಟಿಂಗ್ ಮತ್ತು ವೈರಿಂಗ್ ರಿಪೇರಿ ಕೆಲಸ. ಸಂಜೆ ಯುಪಿಐ ಪಾವತಿ.',
+    latLng: [12.9712, 77.5762],
   },
   {
     id: 'j8',
@@ -281,11 +283,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '8:30 AM – 5:30 PM',
     slotsLeft: 2,
-    location: 'B.H. Road Main Market',
-    areaTag: 'B.H. Road',
-    distanceKm: 1.7,
+    location: 'Majestic KG Road, Bengaluru',
+    areaTag: 'Majestic',
+    distanceKm: 1.4,
     commuteNote: '8 min auto',
-    pincode: '572101',
+    pincode: '560009',
     employer: 'Ganga Sanitary & Plumbing',
     ownerName: 'Harish Gowda',
     verifiedEmployer: true,
@@ -293,9 +295,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '32m ago',
     urgency: 'Immediate',
     paymentMode: 'Evening Cash',
-    description: 'Bathroom tap replacement, overhead tank pipe joint sealing, and new flat plumbing maintenance.',
-    descriptionKannada: 'ಬಿ.ಹೆಚ್. ರಸ್ತೆ. ನಲ್ಲಿ ರಿಪೇರಿ, ಟ್ಯಾಂಕ್ ಪೈಪ್ ಜೋಡಣೆ ಮತ್ತು ಪ್ಲಂಬಿಂಗ್ ಕೆಲಸ. ದಿನದ ಕೊನೆಗೆ ನಗದು ಪಾವತಿ.',
-    latLng: [13.3430, 77.1045],
+    description: 'Bathroom tap replacement, overhead tank pipe joint sealing, and apartment plumbing maintenance.',
+    descriptionKannada: 'ಮೆಜೆಸ್ಟಿಕ್ ಕೆ.ಜಿ. ರಸ್ತೆ. ನಲ್ಲಿ ರಿಪೇರಿ, ಟ್ಯಾಂಕ್ ಪೈಪ್ ಜೋಡಣೆ ಮತ್ತು ಪ್ಲಂಬಿಂಗ್ ಕೆಲಸ. ದಿನದ ಕೊನೆಗೆ ನಗದು ಪಾವತಿ.',
+    latLng: [12.9748, 77.5795],
   },
   {
     id: 'j9',
@@ -307,11 +309,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '8:00 AM – 5:00 PM',
     slotsLeft: 3,
-    location: 'APMC Yard Gate 2',
-    areaTag: 'APMC Yard',
-    distanceKm: 2.3,
-    commuteNote: '10 min ride',
-    pincode: '572103',
+    location: 'Indiranagar 100ft Road, Bengaluru',
+    areaTag: 'Indiranagar',
+    distanceKm: 4.9,
+    commuteNote: '15 min Purple Line',
+    pincode: '560038',
     employer: 'QuickCart Local Logistics',
     ownerName: 'Vinay Kulkarni',
     verifiedEmployer: true,
@@ -319,9 +321,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '40m ago',
     urgency: 'Immediate',
     paymentMode: 'Evening UPI',
-    description: 'Grocery and pharmacy parcel delivery within 5 km radius. Fuel allowance ₹150 extra per day.',
-    descriptionKannada: '5 ಕಿ.ಮೀ ಒಳಗೆ ದಿನಸಿ ಮತ್ತು ಮೆಡಿಕಲ್ ಪಾರ್ಸೆಲ್ ಡೆಲಿವರಿ. ದಿನಕ್ಕೆ ₹150 ಪೆಟ್ರೋಲ್ ಭತ್ಯೆ ಪ್ರತ್ಯೇಕ.',
-    latLng: [13.3522, 77.0894],
+    description: 'Grocery and pharmacy parcel delivery within 5 km in Indiranagar. Fuel allowance ₹150 extra per day.',
+    descriptionKannada: 'ಇಂದಿರಾನಗರದಲ್ಲಿ 5 ಕಿ.ಮೀ ಒಳಗೆ ದಿನಸಿ ಮತ್ತು ಮೆಡಿಕಲ್ ಪಾರ್ಸೆಲ್ ಡೆಲಿವರಿ. ದಿನಕ್ಕೆ ₹150 ಪೆಟ್ರೋಲ್ ಭತ್ಯೆ ಪ್ರತ್ಯೇಕ.',
+    latLng: [12.9784, 77.6408],
   },
   {
     id: 'j10',
@@ -333,11 +335,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '8:30 AM – 5:30 PM',
     slotsLeft: 3,
-    location: 'Kyathsandra Ring Road',
-    areaTag: 'Kyathsandra',
-    distanceKm: 3.1,
-    commuteNote: '12 min bus',
-    pincode: '572104',
+    location: 'Jayanagar 9th Block, Bengaluru',
+    areaTag: 'Jayanagar',
+    distanceKm: 4.7,
+    commuteNote: '15 min bus',
+    pincode: '560069',
     employer: 'Sri Sai Interiors & Painting',
     ownerName: 'Mohan Rao',
     verifiedEmployer: true,
@@ -345,9 +347,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '55m ago',
     urgency: 'Tomorrow',
     paymentMode: 'Evening UPI',
-    description: 'Interior wall putty, primer coat, and emulsion rolling for a 2BHK house. Paint & rollers provided.',
-    descriptionKannada: 'ಕ್ಯಾತ್ಸಂದ್ರ. 2BHK ಮನೆಗೆ ಪುಟ್ಟಿ ಮತ್ತು ಪೇಂಟಿಂಗ್ ಕೆಲಸ. ಬಣ್ಣ ಮತ್ತು ಸಾಮಗ್ರಿ ಸ್ಥಳದಲ್ಲೇ ನೀಡಲಾಗುವುದು.',
-    latLng: [13.3138, 77.1592],
+    description: 'Interior wall putty, primer coat, and emulsion rolling for a 2BHK flat in Jayanagar. Paint & rollers provided.',
+    descriptionKannada: 'ಜಯನಗರ. 2BHK ಮನೆಗೆ ಪುಟ್ಟಿ ಮತ್ತು ಪೇಂಟಿಂಗ್ ಕೆಲಸ. ಬಣ್ಣ ಮತ್ತು ಸಾಮಗ್ರಿ ಸ್ಥಳದಲ್ಲೇ ನೀಡಲಾಗುವುದು.',
+    latLng: [12.9218, 77.5936],
   },
   {
     id: 'j11',
@@ -359,11 +361,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '9:00 AM – 6:00 PM',
     slotsLeft: 1,
-    location: 'B.H. Road Commercial Street',
-    areaTag: 'B.H. Road',
-    distanceKm: 1.9,
+    location: 'Majestic Avenue Road, Bengaluru',
+    areaTag: 'Majestic',
+    distanceKm: 1.3,
     commuteNote: '10 min walk',
-    pincode: '572101',
+    pincode: '560002',
     employer: 'Annapurna Wood Works',
     ownerName: 'Shankar Acharya',
     verifiedEmployer: true,
@@ -373,7 +375,7 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     paymentMode: 'Evening Cash',
     description: 'Door hinge alignment, cupboard lock fitting, and plywood shelf work for retail showroom.',
     descriptionKannada: 'ಬಾಗಿಲು ಜೋಡಣೆ, ಕಪಾಟು ಲಾಕ್ ಫಿಟ್ಟಿಂಗ್ ಮತ್ತು ಪ್ಲೈವುಡ್ ಕೆಲಸ. ಅನುಭವಿ ಬಡಗಿಗಳು ಬೇಕಾಗಿದ್ದಾರೆ.',
-    latLng: [13.3398, 77.1079],
+    latLng: [12.9688, 77.5746],
   },
   {
     id: 'j12',
@@ -385,11 +387,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/shift',
     shiftTime: '8:00 PM – 6:00 AM',
     slotsLeft: 2,
-    location: 'Industrial Estate Gate 1',
-    areaTag: 'Vasanthnarasapura',
-    distanceKm: 4.4,
-    commuteNote: '15 min bus',
-    pincode: '572128',
+    location: 'Peenya 3rd Phase Gate, Bengaluru',
+    areaTag: 'Peenya',
+    distanceKm: 7.9,
+    commuteNote: '18 min metro/bus',
+    pincode: '560058',
     employer: 'Kaveri Agro Cold Storage',
     ownerName: 'Rajendra Prasad',
     verifiedEmployer: true,
@@ -397,9 +399,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '1h ago',
     urgency: 'Immediate',
     paymentMode: 'Weekly UPI',
-    description: 'Gate entry register check and night watchman duty at cold storage complex. Tea & torch provided.',
-    descriptionKannada: 'ಕೈಗಾರಿಕಾ ಪ್ರದೇಶದ ಕೋಲ್ಡ್ ಸ್ಟೋರೇಜ್ ಗೇಟ್‌ನಲ್ಲಿ ರಾತ್ರಿ ಕಾವಲು ಕೆಲಸ. ವಾರಕ್ಕೊಮ್ಮೆ ಯುಪಿಐ ಪಾವತಿ.',
-    latLng: [13.3855, 77.0942],
+    description: 'Gate entry register check and night watchman duty at Peenya cold storage complex. Tea & torch provided.',
+    descriptionKannada: 'ಪೀಣ್ಯ ಕೈಗಾರಿಕಾ ಪ್ರದೇಶದ ಕೋಲ್ಡ್ ಸ್ಟೋರೇಜ್ ಗೇಟ್‌ನಲ್ಲಿ ರಾತ್ರಿ ಕಾವಲು ಕೆಲಸ. ವಾರಕ್ಕೊಮ್ಮೆ ಯುಪಿಐ ಪಾವತಿ.',
+    latLng: [13.0212, 77.5150],
   },
   {
     id: 'j13',
@@ -411,11 +413,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '6:30 AM – 3:30 PM',
     slotsLeft: 2,
-    location: 'Chickpet Bus Stand Road',
+    location: 'Chickpet Metro Road, Bengaluru',
     areaTag: 'Chickpet',
     distanceKm: 1.1,
     commuteNote: '7 min walk',
-    pincode: '572101',
+    pincode: '560053',
     employer: 'Udupi Darshini Tiffin Center',
     ownerName: 'Ramesh Bhat',
     verifiedEmployer: true,
@@ -423,9 +425,9 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '2h ago',
     urgency: 'Immediate',
     paymentMode: 'Evening Cash',
-    description: 'Morning tiffin prep, vegetable cutting, and dosa counter helper. Free breakfast and afternoon meals.',
-    descriptionKannada: 'ಬೆಳಗಿನ ತಿಂಡಿ ತಯಾರಿ, ತರಕಾರಿ ಕತ್ತರಿಸುವುದು ಮತ್ತು ಹೋಟೆಲ್ ಸಹಾಯಕ ಕೆಲಸ. ಊಟ ಮತ್ತು ತಿಂಡಿ ಉಚಿತ.',
-    latLng: [13.3364, 77.1142],
+    description: 'Morning tiffin prep, vegetable cutting, and dosa counter helper near Chickpet Metro. Free meals.',
+    descriptionKannada: 'ಚಿಕ್ಕಪೇಟೆ ಮೆಟ್ರೋ ಹತ್ತಿರ ಬೆಳಗಿನ ತಿಂಡಿ ತಯಾರಿ ಮತ್ತು ಹೋಟೆಲ್ ಸಹಾಯಕ ಕೆಲಸ. ಊಟ ಮತ್ತು ತಿಂಡಿ ಉಚಿತ.',
+    latLng: [12.9672, 77.5784],
   },
   {
     id: 'j14',
@@ -437,11 +439,11 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     wageUnit: '/day',
     shiftTime: '9:00 AM – 6:00 PM',
     slotsLeft: 4,
-    location: 'APMC Market Yard',
-    areaTag: 'APMC Yard',
-    distanceKm: 3.2,
-    commuteNote: '14 min city bus',
-    pincode: '572103',
+    location: 'Yeshwanthpur APMC Gate 2, Bengaluru',
+    areaTag: 'Yeshwanthpur',
+    distanceKm: 4.9,
+    commuteNote: '15 min city bus',
+    pincode: '560022',
     employer: 'Deccan Agro Packaging Hub',
     ownerName: 'Manoj Shetty',
     verifiedEmployer: true,
@@ -449,13 +451,13 @@ export const INITIAL_TUMAKURU_JOBS: Job[] = [
     timeAgo: '2h ago',
     urgency: 'Tomorrow',
     paymentMode: 'Evening UPI',
-    description: 'Carton box sealing, labeling, and loading small wholesale orders into tempo vans.',
-    descriptionKannada: 'ಎಪಿಎಂಸಿ ಮಾರ್ಕೆಟ್. ಬಾಕ್ಸ್ ಪ್ಯಾಕಿಂಗ್, ಲೇಬಲಿಂಗ್ ಮತ್ತು ಟೆಂಪೋ ಲೋಡಿಂಗ್ ಸಹಾಯಕ ಕೆಲಸ.',
-    latLng: [13.3548, 77.0868],
+    description: 'Carton box sealing, labeling, and loading small wholesale orders into tempo vans at Yeshwanthpur APMC.',
+    descriptionKannada: 'ಯಶವಂತಪುರ ಎಪಿಎಂಸಿ ಮಾರ್ಕೆಟ್. ಬಾಕ್ಸ್ ಪ್ಯಾಕಿಂಗ್, ಲೇಬಲಿಂಗ್ ಮತ್ತು ಟೆಂಪೋ ಲೋಡಿಂಗ್ ಸಹಾಯಕ ಕೆಲಸ.',
+    latLng: [13.0218, 77.5542],
   },
 ];
 
-export const INITIAL_TUMAKURU_WORKERS: Worker[] = [
+export const INITIAL_BENGALURU_WORKERS: Worker[] = [
   {
     id: 'w1',
     name: 'Ramesh Kumar',
@@ -465,16 +467,16 @@ export const INITIAL_TUMAKURU_WORKERS: Worker[] = [
     skillEnglish: 'Mason & Plastering',
     experience: '6 yrs exp',
     rating: 4.9,
-    location: 'Kyathsandra',
-    distanceKm: 2.4,
+    location: 'Jayanagar',
+    distanceKm: 4.4,
     wageExpected: 800,
     phone: '+91 94480 11223',
     verified: true,
     availableToday: true,
     gigsCompleted: 142,
-    audioNote: 'Namaskara, I am Ramesh from Kyathsandra. 6 years experience in brickwork, concrete & centering.',
-    audioNoteKannada: 'ನಮಸ್ಕಾರ, ನಾನು ಕ್ಯಾತ್ಸಂದ್ರದ ರಮೇಶ್. ಗೌಂಡಿ ಕೆಲಸ, ಪ್ಲಾಸ್ಟರಿಂಗ್ ಮತ್ತು ಸೆಂಟರಿಂಗ್‌ನಲ್ಲಿ 6 ವರ್ಷ ಅನುಭವ ಇದೆ.',
-    latLng: [13.3145, 77.1585],
+    audioNote: 'Namaskara, I am Ramesh from Jayanagar. 6 years experience in brickwork, concrete & centering.',
+    audioNoteKannada: 'ನಮಸ್ಕಾರ, ನಾನು ಜಯನಗರದ ರಮೇಶ್. ಗೌಂಡಿ ಕೆಲಸ, ಪ್ಲಾಸ್ಟರಿಂಗ್ ಮತ್ತು ಸೆಂಟರಿಂಗ್‌ನಲ್ಲಿ 6 ವರ್ಷ ಅನುಭವ ಇದೆ.',
+    latLng: [12.9315, 77.5825],
   },
   {
     id: 'w2',
@@ -485,16 +487,16 @@ export const INITIAL_TUMAKURU_WORKERS: Worker[] = [
     skillEnglish: 'Cook & Catering Helper',
     experience: '8 yrs exp',
     rating: 4.8,
-    location: 'B.H. Road',
+    location: 'Majestic',
     distanceKm: 1.1,
     wageExpected: 650,
     phone: '+91 98860 33445',
     verified: true,
     availableToday: true,
     gigsCompleted: 215,
-    audioNote: 'I handle home cooking, marriage hall vegetable cutting, and buffet serving across Tumakuru.',
-    audioNoteKannada: 'ನಾನು ಮನೆ ಅಡುಗೆ ಮತ್ತು ಕಲ್ಯಾಣ ಮಂಟಪದ ಅಡುಗೆ ಸಹಾಯಕಿಯಾಗಿ ಕೆಲಸ ಮಾಡುತ್ತೇನೆ.',
-    latLng: [13.3402, 77.1092],
+    audioNote: 'I handle home cooking, marriage hall vegetable cutting, and buffet serving across Bengaluru.',
+    audioNoteKannada: 'ನಾನು ಬೆಂಗಳೂರಿನಲ್ಲಿ ಮನೆ ಅಡುಗೆ ಮತ್ತು ಕಲ್ಯಾಣ ಮಂಟಪದ ಅಡುಗೆ ಸಹಾಯಕಿಯಾಗಿ ಕೆಲಸ ಮಾಡುತ್ತೇನೆ.',
+    latLng: [12.9752, 77.5735],
   },
   {
     id: 'w3',
@@ -505,16 +507,16 @@ export const INITIAL_TUMAKURU_WORKERS: Worker[] = [
     skillEnglish: 'Electrician & Motor Tech',
     experience: '5 yrs exp',
     rating: 4.9,
-    location: 'Ashok Nagar',
-    distanceKm: 1.8,
+    location: 'Chickpet',
+    distanceKm: 1.5,
     wageExpected: 900,
     phone: '+91 97420 55667',
     verified: true,
     availableToday: true,
     gigsCompleted: 98,
-    audioNote: 'Certified wireman for shops, borewell starters, and house wiring in Tumakuru town.',
-    audioNoteKannada: 'ಅಂಗಡಿ ವೈರಿಂಗ್, ಬೋರ್‌ವೆಲ್ ಸ್ಟಾರ್ಟರ್ ಮತ್ತು ಮನೆ ಎಲೆಕ್ಟ್ರಿಕಲ್ ರಿಪೇರಿ ಕೆಲಸ ಮಾಡುತ್ತೇನೆ.',
-    latLng: [13.3324, 77.1028],
+    audioNote: 'Certified wireman for shops, borewell starters, and house wiring across Bengaluru.',
+    audioNoteKannada: 'ಬೆಂಗಳೂರಿನಲ್ಲಿ ಅಂಗಡಿ ವೈರಿಂಗ್, ಬೋರ್‌ವೆಲ್ ಸ್ಟಾರ್ಟರ್ ಮತ್ತು ಮನೆ ಎಲೆಕ್ಟ್ರಿಕಲ್ ರಿಪೇರಿ ಕೆಲಸ ಮಾಡುತ್ತೇನೆ.',
+    latLng: [12.9685, 77.5792],
   },
   {
     id: 'w4',
@@ -525,16 +527,16 @@ export const INITIAL_TUMAKURU_WORKERS: Worker[] = [
     skillEnglish: 'Arc Welder & Fabricator',
     experience: '7 yrs exp',
     rating: 4.7,
-    location: 'Vasanthnarasapura',
-    distanceKm: 4.9,
+    location: 'Peenya',
+    distanceKm: 7.2,
     wageExpected: 1000,
     phone: '+91 98451 77889',
     verified: true,
     availableToday: true,
     gigsCompleted: 164,
-    audioNote: 'Experienced in rolling shutters, grill gates, and industrial shed welding.',
-    audioNoteKannada: 'ರೋಲಿಂಗ್ ಶಟರ್, ಗ್ರಿಲ್ ಗೇಟ್ ಮತ್ತು ಶೆಡ್ ವೆಲ್ಡಿಂಗ್ ಕೆಲಸದಲ್ಲಿ 7 ವರ್ಷ ಅನುಭವ ಇದೆ.',
-    latLng: [13.4190, 77.0915],
+    audioNote: 'Experienced in rolling shutters, grill gates, and industrial shed welding in Peenya.',
+    audioNoteKannada: 'ಪೀಣ್ಯದಲ್ಲಿ ರೋಲಿಂಗ್ ಶಟರ್, ಗ್ರಿಲ್ ಗೇಟ್ ಮತ್ತು ಶೆಡ್ ವೆಲ್ಡಿಂಗ್ ಕೆಲಸದಲ್ಲಿ 7 ವರ್ಷ ಅನುಭವ ಇದೆ.',
+    latLng: [13.0260, 77.5220],
   },
 ];
 
@@ -542,7 +544,7 @@ export const INITIAL_PAYOUT_HISTORY: PayoutRecord[] = [
   {
     id: 'p1',
     employer: 'Sri Vinayaka Auto Garage',
-    role: 'Garage Helper (B.H. Road)',
+    role: 'Garage Helper (Majestic)',
     date: 'Yesterday, 6:40 PM',
     amount: 850,
     mode: 'UPI',
@@ -551,7 +553,7 @@ export const INITIAL_PAYOUT_HISTORY: PayoutRecord[] = [
   {
     id: 'p2',
     employer: 'Basaveshwara Grain Traders',
-    role: 'APMC Morning Shift',
+    role: 'Yeshwanthpur APMC Shift',
     date: '2 days ago, 1:15 PM',
     amount: 900,
     mode: 'Cash',
@@ -571,16 +573,16 @@ export const INITIAL_PAYOUT_HISTORY: PayoutRecord[] = [
 // ================= REAL SUPABASE BACKEND ADAPTERS =================
 
 export async function fetchNearbyJobs(radiusKm: number = 10): Promise<Job[]> {
-  if (!supabase) return INITIAL_TUMAKURU_JOBS;
+  if (!supabase) return INITIAL_BENGALURU_JOBS;
 
   const { data, error } = await supabase.rpc('nearby_jobs', {
-    user_lat: 13.3392,
-    user_lng: 77.1140,
+    user_lat: 12.9766,
+    user_lng: 77.5713,
     radius_km: radiusKm,
   });
 
   if (error || !data || data.length === 0) {
-    return INITIAL_TUMAKURU_JOBS;
+    return INITIAL_BENGALURU_JOBS;
   }
 
   return data.map((row: Record<string, unknown>) => ({
@@ -597,7 +599,7 @@ export async function fetchNearbyJobs(radiusKm: number = 10): Promise<Job[]> {
     areaTag: String(row.area_tag),
     distanceKm: Number(row.distance_km ?? 1.5),
     commuteNote: String(row.commute_note ?? '10 min walk'),
-    pincode: String(row.pincode ?? '572101'),
+    pincode: String(row.pincode ?? '560009'),
     employer: String(row.employer),
     ownerName: String(row.owner_name ?? 'Owner'),
     verifiedEmployer: Boolean(row.verified_employer ?? true),
@@ -657,17 +659,174 @@ export async function createJobInSupabase(job: Omit<Job, 'id' | 'timeAgo'>): Pro
   };
 }
 
-export async function submitShiftApplication(jobId: string, workerPhone: string): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('shift_applications').insert({
-    job_id: jobId,
-    worker_phone: workerPhone,
+const STORAGE_SHIFTS_PREFIX = 'kelsa_mitra_shifts_v1_';
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function normalizePhoneDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : phone.trim();
+}
+
+function getLocalShifts(cleanPhone: string): ShiftApplication[] {
+  if (!cleanPhone) return [];
+  try {
+    const raw = localStorage.getItem(`${STORAGE_SHIFTS_PREFIX}${cleanPhone}`);
+    return raw ? (JSON.parse(raw) as ShiftApplication[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalShifts(cleanPhone: string, shifts: ShiftApplication[]): void {
+  if (!cleanPhone) return;
+  try {
+    localStorage.setItem(`${STORAGE_SHIFTS_PREFIX}${cleanPhone}`, JSON.stringify(shifts));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function mapSupabaseJobRow(row: Record<string, unknown>): Job {
+  const titleText = String(row.title || row.title_english || row.title_kannada || 'Local Work Opportunity');
+  const rawLat = Number(row.lat ?? 12.9766);
+  const rawLng = Number(row.lng ?? 77.5713);
+  return {
+    id: String(row.id),
+    titleKannada: String(row.title_kannada ?? titleText),
+    titleHindi: String(row.title_hindi ?? titleText),
+    titleEnglish: String(row.title_english ?? titleText),
+    category: String(row.category ?? 'General'),
+    wage: Number(row.wage ?? 750),
+    wageUnit: String(row.wage_unit ?? '/day'),
+    shiftTime: String(row.shift_time ?? '9:00 AM – 6:00 PM'),
+    slotsLeft: Number(row.workers_count ?? row.slots_left ?? 1),
+    location: String(row.area || row.location || 'Majestic, Bengaluru'),
+    areaTag: String(row.area_tag ?? 'Majestic'),
+    distanceKm: Number(row.distance_km ?? 1.5),
+    commuteNote: String(row.commute_note ?? '10 min walk'),
+    pincode: String(row.pincode ?? '560009'),
+    employer: String(row.employer_name || row.employer || 'Local Business'),
+    ownerName: String(row.owner_name ?? 'Owner'),
+    verifiedEmployer: Boolean(row.verified_employer ?? true),
+    phone: String(row.employer_phone || row.phone || '+91 98450 55443'),
+    timeAgo: formatRelativeTime(row.created_at ? String(row.created_at) : undefined),
+    urgency: (row.urgency as Job['urgency']) ?? 'Immediate',
+    paymentMode: (row.payment_mode as Job['paymentMode']) ?? 'Evening UPI',
+    description: String(row.description ?? ''),
+    descriptionKannada: String(row.description_kannada ?? ''),
+    latLng: [rawLat, rawLng],
+  };
+}
+
+export async function fetchUserShiftApplications(
+  workerPhone: string,
+  knownJobs: Job[] = INITIAL_BENGALURU_JOBS
+): Promise<ShiftApplication[]> {
+  const cleanPhone = normalizePhoneDigits(workerPhone);
+  if (!cleanPhone) return [];
+
+  const localShifts = getLocalShifts(cleanPhone);
+  const remoteShifts: ShiftApplication[] = [];
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('shift_applications')
+        .select('id, job_id, status, created_at, jobs(*)')
+        .ilike('worker_phone', `%${cleanPhone}`)
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        for (const row of data as Array<Record<string, unknown>>) {
+          const jobId = String(row.job_id || '');
+          const joinedJobRaw = Array.isArray(row.jobs) ? row.jobs[0] : row.jobs;
+          const resolvedJob =
+            joinedJobRaw && typeof joinedJobRaw === 'object'
+              ? mapSupabaseJobRow(joinedJobRaw as Record<string, unknown>)
+              : knownJobs.find((j) => j.id === jobId) ||
+                INITIAL_BENGALURU_JOBS.find((j) => j.id === jobId);
+
+          if (!resolvedJob) continue;
+          const rawStatus = String(row.status || 'Shift Confirmed');
+          const status: ShiftApplication['status'] =
+            rawStatus === 'Completed'
+              ? 'Completed'
+              : rawStatus === 'Call Initiated'
+              ? 'Call Initiated'
+              : 'Shift Confirmed';
+
+          remoteShifts.push({
+            id: String(row.id),
+            job: resolvedJob,
+            status,
+            appliedAt: formatRelativeTime(row.created_at ? String(row.created_at) : undefined),
+          });
+        }
+      }
+    } catch {
+      // Fallback gracefully to local shifts
+    }
+  }
+
+  const seenJobIds = new Set(remoteShifts.map((s) => s.job.id));
+  const merged = [...remoteShifts, ...localShifts.filter((s) => !seenJobIds.has(s.job.id))];
+  saveLocalShifts(cleanPhone, merged);
+  return merged;
+}
+
+export async function submitShiftApplication(
+  jobOrId: Job | string,
+  workerPhone: string
+): Promise<ShiftApplication | null> {
+  const cleanPhone = normalizePhoneDigits(workerPhone);
+  if (!cleanPhone) return null;
+
+  const jobObj =
+    typeof jobOrId === 'string'
+      ? INITIAL_BENGALURU_JOBS.find((j) => j.id === jobOrId) || null
+      : jobOrId;
+  const jobId = typeof jobOrId === 'string' ? jobOrId : jobOrId.id;
+
+  let persistedId = `app-${Date.now()}`;
+
+  // Only insert into Supabase shift_applications when job_id is a real UUID row in public.jobs
+  if (supabase && UUID_REGEX.test(jobId)) {
+    try {
+      const { data, error } = await supabase
+        .from('shift_applications')
+        .insert({
+          job_id: jobId,
+          worker_phone: cleanPhone,
+          status: 'Shift Confirmed',
+        })
+        .select('id')
+        .single();
+
+      if (!error && data?.id) {
+        persistedId = String(data.id);
+      }
+    } catch {
+      // Local storage persistence still preserves the shift below
+    }
+  }
+
+  if (!jobObj) return null;
+
+  const newApplication: ShiftApplication = {
+    id: persistedId,
+    job: jobObj,
     status: 'Shift Confirmed',
-  });
+    appliedAt: 'Just now',
+  };
+
+  const existing = getLocalShifts(cleanPhone);
+  const deduped = [newApplication, ...existing.filter((s) => s.job.id !== jobObj.id)];
+  saveLocalShifts(cleanPhone, deduped);
+  return newApplication;
 }
 
 export async function fetchWorkersFromSupabase(): Promise<Worker[]> {
-  if (!supabase) return INITIAL_TUMAKURU_WORKERS;
+  if (!supabase) return INITIAL_BENGALURU_WORKERS;
 
   const { data, error } = await supabase
     .from('workers')
@@ -675,28 +834,46 @@ export async function fetchWorkersFromSupabase(): Promise<Worker[]> {
     .order('gigs_completed', { ascending: false });
 
   if (error || !data || data.length === 0) {
-    return INITIAL_TUMAKURU_WORKERS;
+    return INITIAL_BENGALURU_WORKERS;
   }
 
-  return data.map((row: Record<string, unknown>) => ({
-    id: String(row.id),
-    name: String(row.name),
-    nameKannada: String(row.name_kannada ?? row.name),
-    skillKannada: String(row.skill_kannada),
-    skillHindi: String(row.skill_hindi ?? row.skill_english),
-    skillEnglish: String(row.skill_english),
-    experience: String(row.experience),
-    rating: Number(row.rating ?? 4.8),
-    location: String(row.location),
-    distanceKm: 2.0,
-    wageExpected: Number(row.wage_expected),
-    phone: String(row.phone),
-    verified: Boolean(row.verified ?? true),
-    availableToday: Boolean(row.available_today ?? true),
-    gigsCompleted: Number(row.gigs_completed ?? 0),
-    audioNote: String(row.audio_note ?? ''),
-    audioNoteKannada: String(row.audio_note_kannada ?? ''),
-    latLng: [Number(row.lat), Number(row.lng)] as [number, number],
-  }));
+  return data.map((row: Record<string, unknown>, idx: number) => {
+    const rawLoc = String(row.location || 'Majestic, Bengaluru');
+    const rawLat = Number(row.lat ?? 12.9766);
+    const rawLng = Number(row.lng ?? 77.5713);
+    const isLegacyTumakuru =
+      /tumakuru|tumkur|kyathsandra|vasanthnarasapura|b\.h\.\s*road/i.test(rawLoc) ||
+      rawLat > 13.18 ||
+      rawLng < 77.3;
+
+    const fallbackWorker = INITIAL_BENGALURU_WORKERS[idx % INITIAL_BENGALURU_WORKERS.length];
+    const cleanLoc = isLegacyTumakuru
+      ? fallbackWorker.location
+      : rawLoc;
+    const cleanLatLng: [number, number] = isLegacyTumakuru
+      ? fallbackWorker.latLng
+      : [rawLat, rawLng];
+
+    return {
+      id: String(row.id),
+      name: String(row.name),
+      nameKannada: String(row.name_kannada ?? row.name),
+      skillKannada: String(row.skill_kannada),
+      skillHindi: String(row.skill_hindi ?? row.skill_english),
+      skillEnglish: String(row.skill_english),
+      experience: String(row.experience),
+      rating: Number(row.rating ?? 4.8),
+      location: cleanLoc,
+      distanceKm: isLegacyTumakuru ? fallbackWorker.distanceKm : 2.0,
+      wageExpected: Number(row.wage_expected),
+      phone: String(row.phone),
+      verified: Boolean(row.verified ?? true),
+      availableToday: Boolean(row.available_today ?? true),
+      gigsCompleted: Number(row.gigs_completed ?? 0),
+      audioNote: String(row.audio_note ?? ''),
+      audioNoteKannada: String(row.audio_note_kannada ?? ''),
+      latLng: cleanLatLng,
+    };
+  });
 }
 

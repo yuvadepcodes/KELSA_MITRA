@@ -50,15 +50,15 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '9:00 AM – 6:30 PM',
     slotsLeft: 1,
-    location: 'B.H. Road Main Market',
-    areaTag: 'B.H. Road',
-    distanceKm: 1.2,
+    location: 'Majestic, Bengaluru',
+    areaTag: 'Majestic',
+    distanceKm: 0.9,
     employer: 'Sri Vinayaka Auto Garage',
     ownerName: 'Prakash Gowda',
     phone: '+91 98450 12345',
     paymentMode: 'Evening UPI',
-    description: 'Bike servicing, puncture repair, and engine oil change.',
-    descriptionKannada: 'ಬೈಕ್ ಸರ್ವಿಸಿಂಗ್ ಮತ್ತು ಪಂಕ್ಚರ್ ರಿಪೇರಿ ಕೆಲಸ. ಸಂಜೆ ಯುಪಿಐ ಪಾವತಿ.',
+    description: 'Bike servicing, puncture repair, and engine oil change near Majestic Bus Stand.',
+    descriptionKannada: 'ಬೈಕ್ ಸರ್ವಿಸಿಂಗ್ ಮತ್ತು ಪಂಕ್ಚರ್ ರಿಪೇರಿ ಕೆಲಸ, ಮೆಜೆಸ್ಟಿಕ್. ಸಂಜೆ ಯುಪಿಐ ಪಾವತಿ.',
   },
   {
     id: 'j2',
@@ -70,15 +70,15 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '8:00 AM – 5:00 PM',
     slotsLeft: 2,
-    location: 'Kyathsandra Ring Road',
-    areaTag: 'Kyathsandra',
-    distanceKm: 2.8,
+    location: 'Jayanagar 4th Block, Bengaluru',
+    areaTag: 'Jayanagar',
+    distanceKm: 4.5,
     employer: 'Maruthi Residential Site',
     ownerName: 'Nagaraj Contractor',
     phone: '+91 98210 98765',
     paymentMode: 'Evening Cash',
-    description: 'Residential foundation cementing and brick shifting.',
-    descriptionKannada: 'ಕಟ್ಟಡ ಕೆಲಸ ಮತ್ತು ಇಟ್ಟಿಗೆ ಸಾಗಣೆ. ಪ್ರತಿದಿನ ಸಂಜೆ ನಗದು ಪಾವತಿ.',
+    description: 'Residential foundation cementing and brick shifting in Jayanagar.',
+    descriptionKannada: 'ಜಯನಗರದಲ್ಲಿ ಕಟ್ಟಡ ಕೆಲಸ ಮತ್ತು ಇಟ್ಟಿಗೆ ಸಾಗಣೆ. ಪ್ರತಿದಿನ ಸಂಜೆ ನಗದು ಪಾವತಿ.',
   },
   {
     id: 'j3',
@@ -90,15 +90,15 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/shift',
     shiftTime: '6:00 AM – 1:00 PM',
     slotsLeft: 4,
-    location: 'APMC Market Yard',
-    areaTag: 'APMC Yard',
-    distanceKm: 3.5,
+    location: 'Yeshwanthpur APMC Yard, Bengaluru',
+    areaTag: 'Yeshwanthpur',
+    distanceKm: 4.8,
     employer: 'Basaveshwara Grain Traders',
     ownerName: 'Shivakumar Shetty',
     phone: '+91 97311 44556',
     paymentMode: 'Evening Cash',
-    description: 'Morning shift grain sack loading. Breakfast and tea provided.',
-    descriptionKannada: 'ಬೆಳಗಿನ ಪಾಳಿ ಧಾನ್ಯ ಚೀಲ ಲೋಡಿಂಗ್. ತಿಂಡಿ ಸೌಲಭ್ಯವಿದೆ.',
+    description: 'Morning shift grain sack loading at Yeshwanthpur APMC. Breakfast and tea provided.',
+    descriptionKannada: 'ಯಶವಂತಪುರ ಎಪಿಎಂಸಿಯಲ್ಲಿ ಬೆಳಗಿನ ಪಾಳಿ ಧಾನ್ಯ ಚೀಲ ಲೋಡಿಂಗ್. ತಿಂಡಿ ಸೌಲಭ್ಯವಿದೆ.',
   },
   {
     id: 'j4',
@@ -110,15 +110,15 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '8:30 AM – 6:00 PM',
     slotsLeft: 2,
-    location: 'Industrial Estate Shed',
-    areaTag: 'Vasanthnarasapura',
-    distanceKm: 6.4,
+    location: 'Peenya Industrial Stage 2, Bengaluru',
+    areaTag: 'Peenya',
+    distanceKm: 7.4,
     employer: 'Siddalingeshwara Fab Works',
     ownerName: 'Mahesh Patil',
     phone: '+91 99001 88990',
     paymentMode: 'Weekly UPI',
-    description: 'Industrial truss and gate welding contract.',
-    descriptionKannada: 'ಕೈಗಾರಿಕಾ ಶೆಡ್‌ನಲ್ಲಿ ವೆಲ್ಡಿಂಗ್ ಗುತ್ತಿಗೆ ಕೆಲಸ.',
+    description: 'Industrial truss and gate welding contract in Peenya.',
+    descriptionKannada: 'ಪೀಣ್ಯ ಕೈಗಾರಿಕಾ ಶೆಡ್‌ನಲ್ಲಿ ವೆಲ್ಡಿಂಗ್ ಗುತ್ತಿಗೆ ಕೆಲಸ.',
   },
   {
     id: 'j5',
@@ -130,15 +130,15 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '9:30 AM – 7:30 PM',
     slotsLeft: 1,
-    location: 'Chickpet Main Road',
+    location: 'Chickpet Main Road, Bengaluru',
     areaTag: 'Chickpet',
-    distanceKm: 0.9,
+    distanceKm: 1.0,
     employer: 'Mahalakshmi Hardwares',
     ownerName: 'Raghavendra Gupta',
     phone: '+91 94480 22334',
     paymentMode: 'Evening UPI',
-    description: 'Pipe sorting, local delivery, and counter help.',
-    descriptionKannada: 'ಹಾರ್ಡ್‌ವೇರ್ ಅಂಗಡಿ ಸಹಾಯಕ ಕೆಲಸ. ದಿನಕ್ಕೆ 650 ರೂಪಾಯಿ.',
+    description: 'Pipe sorting, local delivery, and counter help in Chickpet.',
+    descriptionKannada: 'ಚಿಕ್ಕಪೇಟೆ ಹಾರ್ಡ್‌ವೇರ್ ಅಂಗಡಿ ಸಹಾಯಕ ಕೆಲಸ. ದಿನಕ್ಕೆ 650 ರೂಪಾಯಿ.',
   },
   {
     id: 'j7',
@@ -150,9 +150,9 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '9:00 AM – 6:00 PM',
     slotsLeft: 2,
-    location: 'Chickpet Central Bazaar',
+    location: 'Chickpet Avenue Road, Bengaluru',
     areaTag: 'Chickpet',
-    distanceKm: 1.4,
+    distanceKm: 1.3,
     employer: 'Kaveri Electrical Works',
     ownerName: 'Suresh Babu',
     phone: '+91 98452 33110',
@@ -170,15 +170,15 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '8:30 AM – 5:30 PM',
     slotsLeft: 2,
-    location: 'B.H. Road Main Market',
-    areaTag: 'B.H. Road',
-    distanceKm: 1.7,
+    location: 'Indiranagar 100ft Road, Bengaluru',
+    areaTag: 'Indiranagar',
+    distanceKm: 4.9,
     employer: 'Ganga Sanitary & Plumbing',
     ownerName: 'Harish Gowda',
     phone: '+91 97410 66221',
     paymentMode: 'Evening Cash',
-    description: 'Bathroom tap replacement, overhead tank pipe joint sealing.',
-    descriptionKannada: 'ನಲ್ಲಿ ರಿಪೇರಿ, ಟ್ಯಾಂಕ್ ಪೈಪ್ ಜೋಡಣೆ ಮತ್ತು ಪ್ಲಂಬಿಂಗ್ ಕೆಲಸ.',
+    description: 'Bathroom tap replacement, overhead tank pipe joint sealing in Indiranagar.',
+    descriptionKannada: 'ಇಂದಿರಾನಗರದಲ್ಲಿ ನಲ್ಲಿ ರಿಪೇರಿ, ಟ್ಯಾಂಕ್ ಪೈಪ್ ಜೋಡಣೆ ಮತ್ತು ಪ್ಲಂಬಿಂಗ್ ಕೆಲಸ.',
   },
   {
     id: 'j9',
@@ -190,9 +190,9 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '8:00 AM – 5:00 PM',
     slotsLeft: 3,
-    location: 'APMC Yard Gate 2',
-    areaTag: 'APMC Yard',
-    distanceKm: 2.3,
+    location: 'KR Market Circle, Bengaluru',
+    areaTag: 'KR Market',
+    distanceKm: 1.6,
     employer: 'QuickCart Local Logistics',
     ownerName: 'Vinay Kulkarni',
     phone: '+91 99801 44229',
@@ -210,15 +210,15 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '8:30 AM – 5:30 PM',
     slotsLeft: 3,
-    location: 'Kyathsandra Ring Road',
-    areaTag: 'Kyathsandra',
-    distanceKm: 3.1,
+    location: 'Jayanagar East, Bengaluru',
+    areaTag: 'Jayanagar',
+    distanceKm: 4.2,
     employer: 'Sri Sai Interiors & Painting',
     ownerName: 'Mohan Rao',
     phone: '+91 98445 77123',
     paymentMode: 'Evening UPI',
-    description: 'Interior wall putty, primer coat, and emulsion rolling.',
-    descriptionKannada: '2BHK ಮನೆಗೆ ಪುಟ್ಟಿ ಮತ್ತು ಪೇಂಟಿಂಗ್ ಕೆಲಸ.',
+    description: 'Interior wall putty, primer coat, and emulsion rolling in Jayanagar.',
+    descriptionKannada: 'ಜಯನಗರದಲ್ಲಿ 2BHK ಮನೆಗೆ ಪುಟ್ಟಿ ಮತ್ತು ಪೇಂಟಿಂಗ್ ಕೆಲಸ.',
   },
   {
     id: 'j11',
@@ -230,9 +230,9 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '9:00 AM – 6:00 PM',
     slotsLeft: 1,
-    location: 'B.H. Road Commercial Street',
-    areaTag: 'B.H. Road',
-    distanceKm: 1.9,
+    location: 'Majestic KG Road, Bengaluru',
+    areaTag: 'Majestic',
+    distanceKm: 1.2,
     employer: 'Annapurna Wood Works',
     ownerName: 'Shankar Acharya',
     phone: '+91 94482 99012',
@@ -250,15 +250,15 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/shift',
     shiftTime: '8:00 PM – 6:00 AM',
     slotsLeft: 2,
-    location: 'Industrial Estate Gate 1',
-    areaTag: 'Vasanthnarasapura',
-    distanceKm: 4.4,
+    location: 'Peenya Gate 1, Bengaluru',
+    areaTag: 'Peenya',
+    distanceKm: 6.9,
     employer: 'Kaveri Agro Cold Storage',
     ownerName: 'Rajendra Prasad',
     phone: '+91 98456 12098',
     paymentMode: 'Weekly UPI',
-    description: 'Gate entry register check and night watchman duty.',
-    descriptionKannada: 'ಗೋದಾಮು ಗೇಟ್‌ನಲ್ಲಿ ರಾತ್ರಿ ಕಾವಲು ಕೆಲಸ.',
+    description: 'Gate entry register check and night watchman duty in Peenya.',
+    descriptionKannada: 'ಪೀಣ್ಯ ಗೋದಾಮು ಗೇಟ್‌ನಲ್ಲಿ ರಾತ್ರಿ ಕಾವಲು ಕೆಲಸ.',
   },
   {
     id: 'j13',
@@ -270,7 +270,7 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '6:30 AM – 3:30 PM',
     slotsLeft: 2,
-    location: 'Chickpet Bus Stand Road',
+    location: 'Chickpet Metro Road, Bengaluru',
     areaTag: 'Chickpet',
     distanceKm: 1.1,
     employer: 'Udupi Darshini Tiffin Center',
@@ -290,9 +290,9 @@ const DEMO_JOBS: JobItem[] = [
     wageUnit: '/day',
     shiftTime: '9:00 AM – 6:00 PM',
     slotsLeft: 4,
-    location: 'APMC Market Yard',
-    areaTag: 'APMC Yard',
-    distanceKm: 3.2,
+    location: 'Yeshwanthpur Market Yard, Bengaluru',
+    areaTag: 'Yeshwanthpur',
+    distanceKm: 4.9,
     employer: 'Deccan Agro Packaging Hub',
     ownerName: 'Manoj Shetty',
     phone: '+91 97390 88214',
@@ -548,26 +548,38 @@ async function fetchMergedJobs(): Promise<JobItem[]> {
         .limit(30);
 
       if (!error && data && data.length > 0) {
-        liveJobs = data.map((row: Record<string, unknown>) => ({
-          id: String(row.id),
-          titleKannada: String(row.title_kannada || row.title || row.title_english || 'Local Shift'),
-          titleHindi: String(row.title_hindi || row.title || row.title_english || 'Local Shift'),
-          titleEnglish: String(row.title_english || row.title || row.title_kannada || 'Local Shift'),
-          category: String(row.category || 'General'),
-          wage: Number(row.wage || 700),
-          wageUnit: String(row.wage_unit || '/day'),
-          shiftTime: String(row.shift_time || '9:00 AM – 6:00 PM'),
-          slotsLeft: Number(row.workers_count ?? row.slots_left ?? 1),
-          location: String(row.area || row.location || 'Local Area'),
-          areaTag: String(row.area_tag || row.area || 'Local Area'),
-          distanceKm: Number(row.distance_km ?? 2.0),
-          employer: String(row.employer_name || row.employer || 'Local Business'),
-          ownerName: String(row.owner_name || 'Owner'),
-          phone: String(row.employer_phone || row.phone || '+91 98450 55443'),
-          paymentMode: String(row.payment_mode || 'Evening UPI'),
-          description: String(row.description || ''),
-          descriptionKannada: String(row.description_kannada || ''),
-        }));
+        const sanitizeArea = (val: string) => {
+          const low = val.toLowerCase();
+          if (low.includes('kyath')) return 'Jayanagar, Bengaluru';
+          if (low.includes('vasanth')) return 'Peenya Industrial, Bengaluru';
+          if (low.includes('apmc')) return 'Yeshwanthpur APMC, Bengaluru';
+          if (low.includes('b.h') || low.includes('bh road')) return 'Majestic, Bengaluru';
+          return val.replace(/tumakuru|tumkur/gi, 'Bengaluru');
+        };
+        liveJobs = data.map((row: Record<string, unknown>) => {
+          const cleanLoc = sanitizeArea(String(row.area || row.location || 'Majestic, Bengaluru'));
+          const cleanTag = sanitizeArea(String(row.area_tag || row.area || 'Majestic')).replace(/,\s*Bengaluru/i, '');
+          return {
+            id: String(row.id),
+            titleKannada: String(row.title_kannada || row.title || row.title_english || 'Local Shift'),
+            titleHindi: String(row.title_hindi || row.title || row.title_english || 'Local Shift'),
+            titleEnglish: String(row.title_english || row.title || row.title_kannada || 'Local Shift'),
+            category: String(row.category || 'General'),
+            wage: Number(row.wage || 700),
+            wageUnit: String(row.wage_unit || '/day'),
+            shiftTime: String(row.shift_time || '9:00 AM – 6:00 PM'),
+            slotsLeft: Number(row.workers_count ?? row.slots_left ?? 1),
+            location: cleanLoc,
+            areaTag: cleanTag,
+            distanceKm: Number(row.distance_km ?? 2.0),
+            employer: String(row.employer_name || row.employer || 'Local Business').replace(/tumakuru|tumkur/gi, 'Bengaluru'),
+            ownerName: String(row.owner_name || 'Owner'),
+            phone: String(row.employer_phone || row.phone || '+91 98450 55443'),
+            paymentMode: String(row.payment_mode || 'Evening UPI'),
+            description: String(row.description || ''),
+            descriptionKannada: String(row.description_kannada || ''),
+          };
+        });
       }
     } catch {
       // Fallback to demo jobs
@@ -588,11 +600,15 @@ function parseTelegramIntent(text: string, forceMode?: 'search' | 'post') {
   const t = text.toLowerCase();
 
   let area: string | undefined;
-  if (t.includes('chickpet') || t.includes('ಚಿಕ್ಕಪೇಟ') || t.includes('ಚಿಕ್‌ಪೇಟ') || t.includes('चिकपेट')) area = 'Chickpet';
-  else if (t.includes('kyath') || t.includes('ಕ್ಯಾತ್ಸಂದ್ರ') || t.includes('क्याथ')) area = 'Kyathsandra';
-  else if (t.includes('apmc') || t.includes('ಎಪಿಎಂಸಿ')) area = 'APMC Yard';
-  else if (t.includes('vasanth') || t.includes('ವಸಂತ') || t.includes('industrial') || t.includes('ಕೈಗಾರಿಕಾ')) area = 'Industrial Area';
-  else if (t.includes('b.h') || t.includes('bh road') || t.includes('ಬಿ.ಹೆಚ್')) area = 'B.H. Road';
+  if (t.includes('majestic') || t.includes('ಮೆಜೆಸ್ಟಿಕ್') || t.includes('मेजेस्टिक')) area = 'Majestic';
+  else if (t.includes('chickpet') || t.includes('ಚಿಕ್ಕಪೇಟ') || t.includes('ಚಿಕ್‌ಪೇಟ') || t.includes('चिकपेट')) area = 'Chickpet';
+  else if (t.includes('kr market') || t.includes('k.r') || t.includes('ಕೆ.ಆರ್') || t.includes('ಮಾರುಕಟ್ಟೆ')) area = 'KR Market';
+  else if (t.includes('yeshwanthpur') || t.includes('yashwanthpur') || t.includes('ಯಶವಂತಪುರ') || t.includes('यशवंतपुर') || t.includes('apmc') || t.includes('ಎಪಿಎಂಸಿ')) area = 'Yeshwanthpur';
+  else if (t.includes('peenya') || t.includes('ಪೀಣ್ಯ') || t.includes('पीण्या') || t.includes('industrial') || t.includes('ಕೈಗಾರಿಕಾ')) area = 'Peenya';
+  else if (t.includes('jayanagar') || t.includes('ಜಯನಗರ') || t.includes('जयनगर')) area = 'Jayanagar';
+  else if (t.includes('indiranagar') || t.includes('ಇಂದಿರಾನಗರ') || t.includes('इंदिरानगर')) area = 'Indiranagar';
+  else if (t.includes('koramangala') || t.includes('ಕೋರಮಂಗಲ') || t.includes('कोरमंगला')) area = 'Koramangala';
+  else if (t.includes('malleshwaram') || t.includes('ಮಲ್ಲೇಶ್ವರಂ') || t.includes('मल्लेश्वरम')) area = 'Malleshwaram';
 
   let skill: string | undefined;
   if (t.includes('electric') || t.includes('wiring') || t.includes('ಎಲೆಕ್ಟ್ರಿ') || t.includes('इलेक्ट्रीशियन') || t.includes('बिजली')) skill = 'electrician';
@@ -842,7 +858,19 @@ async function handleCreateJobFromTelegram(
 ) {
   const { skill, area, minWage, headcount } = parseTelegramIntent(rawText, 'post');
   const title = skill ? `${skill.charAt(0).toUpperCase() + skill.slice(1)} Needed` : rawText.slice(0, 60);
-  const jobArea = area || 'B.H. Road Main Market';
+  const areaCoords: Record<string, [number, number]> = {
+    Majestic: [12.9767, 77.5713],
+    Chickpet: [12.9698, 77.5778],
+    'KR Market': [12.9634, 77.5767],
+    Yeshwanthpur: [13.025, 77.5517],
+    Peenya: [13.0285, 77.5197],
+    Jayanagar: [12.9308, 77.5838],
+    Indiranagar: [12.9784, 77.6408],
+    Koramangala: [12.9352, 77.6245],
+    Malleshwaram: [13.0031, 77.5643],
+  };
+  const jobArea = area ? `${area}, Bengaluru` : 'Majestic, Bengaluru';
+  const [jobLat, jobLng] = (area && areaCoords[area]) || [12.9766, 77.5713];
   const wage = minWage || 750;
   const linkedUser = await getUserPhoneByChatId(String(chatId));
   const employerName = linkedUser?.name || senderName || 'Local Business';
@@ -868,7 +896,8 @@ async function handleCreateJobFromTelegram(
           slots_left: headcount,
           area: jobArea,
           location: jobArea,
-          area_tag: area || 'B.H. Road',
+          area_tag: area || 'Majestic',
+          pincode: '560009',
           employer_name: employerName,
           employer: employerName,
           owner_name: employerName,
@@ -878,6 +907,8 @@ async function handleCreateJobFromTelegram(
           status: 'open',
           description: `${headcount} worker(s) needed in ${jobArea}. Posted via Telegram Bot.`,
           description_kannada: `${jobArea} ಬಳಿ ${headcount} ಕೆಲಸಗಾರರು ಬೇಕಾಗಿದ್ದಾರೆ. ದಿನಕ್ಕೆ ₹${wage}.`,
+          lat: jobLat,
+          lng: jobLng,
         })
         .select('id')
         .single();

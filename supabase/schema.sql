@@ -1,5 +1,5 @@
 -- Run this in your Supabase Project -> SQL Editor -> New Query
--- Supports PostGIS Tumakuru radius matching + ElevenLabs Voice Agent persistence
+-- Supports PostGIS Bengaluru radius matching + ElevenLabs Voice Agent & Telegram persistence
 
 create extension if not exists postgis;
 
@@ -9,11 +9,29 @@ create table if not exists public.users (
   name text not null,
   phone text unique not null,
   role text not null check (role in ('worker', 'employer')),
+  area text default 'Majestic',
+  trade_or_business text default '',
+  jobs_completed integer not null default 0,
+  weekly_earned integer not null default 0,
+  experience text default 'New',
+  expected_wage integer not null default 700,
+  payment_preference text default 'Evening UPI',
+  verified boolean not null default true,
+  rating numeric(2,1),
   telegram_chat_id text,
   preferred_lang text default 'kn',
   created_at timestamptz not null default now()
 );
 
+alter table public.users add column if not exists area text default 'Majestic';
+alter table public.users add column if not exists trade_or_business text default '';
+alter table public.users add column if not exists jobs_completed integer default 0;
+alter table public.users add column if not exists weekly_earned integer default 0;
+alter table public.users add column if not exists experience text default 'New';
+alter table public.users add column if not exists expected_wage integer default 700;
+alter table public.users add column if not exists payment_preference text default 'Evening UPI';
+alter table public.users add column if not exists verified boolean default true;
+alter table public.users add column if not exists rating numeric(2,1);
 alter table public.users add column if not exists telegram_chat_id text;
 alter table public.users add column if not exists preferred_lang text default 'kn';
 
@@ -33,11 +51,11 @@ create table if not exists public.jobs (
   area text,
   location text not null default '',
   area_tag text not null default '',
-  distance_km numeric not null default 2.5,
+  distance_km numeric not null default 2.2,
   commute_note text not null default '10 min walk',
-  pincode text not null default '572101',
-  employer_name text not null default 'Local Tumakuru Business',
-  employer text not null default 'Local Tumakuru Business',
+  pincode text not null default '560009',
+  employer_name text not null default 'Local Bengaluru Business',
+  employer text not null default 'Local Bengaluru Business',
   owner_name text not null default 'Owner',
   verified_employer boolean not null default true,
   employer_phone text,
@@ -47,19 +65,83 @@ create table if not exists public.jobs (
   status text not null default 'open',
   description text not null default '',
   description_kannada text not null default '',
-  lat double precision not null default 13.3392,
-  lng double precision not null default 77.1140,
+  lat double precision not null default 12.9766,
+  lng double precision not null default 77.5713,
   created_at timestamptz not null default now()
 );
 
--- Safely add new columns if upgrading an earlier jobs table
+-- Safely add/update defaults if upgrading an earlier jobs table
 alter table public.jobs add column if not exists title text;
 alter table public.jobs add column if not exists area text;
-alter table public.jobs add column if not exists distance_km numeric default 2.5;
+alter table public.jobs add column if not exists distance_km numeric default 2.2;
 alter table public.jobs add column if not exists workers_count integer default 1;
-alter table public.jobs add column if not exists employer_name text default 'Local Tumakuru Business';
+alter table public.jobs add column if not exists employer_name text default 'Local Bengaluru Business';
 alter table public.jobs add column if not exists employer_phone text;
 alter table public.jobs add column if not exists status text default 'open';
+
+alter table public.jobs alter column pincode set default '560009';
+alter table public.jobs alter column employer_name set default 'Local Bengaluru Business';
+alter table public.jobs alter column employer set default 'Local Bengaluru Business';
+alter table public.jobs alter column lat set default 12.9766;
+alter table public.jobs alter column lng set default 77.5713;
+
+-- Migrate any existing Tumakuru jobs in Supabase to Bengaluru localities & coordinates
+update public.jobs
+set
+  area = case
+    when coalesce(area, location) ilike '%kyath%' then 'Jayanagar, Bengaluru'
+    when coalesce(area, location) ilike '%vasanth%' then 'Peenya Industrial, Bengaluru'
+    when coalesce(area, location) ilike '%apmc%' then 'Yeshwanthpur APMC, Bengaluru'
+    when coalesce(area, location) ilike '%chickpet%' then 'Chickpet, Bengaluru'
+    else 'Majestic, Bengaluru'
+  end,
+  location = case
+    when location ilike '%kyath%' then 'Jayanagar, Bengaluru'
+    when location ilike '%vasanth%' then 'Peenya Industrial, Bengaluru'
+    when location ilike '%apmc%' then 'Yeshwanthpur APMC, Bengaluru'
+    when location ilike '%chickpet%' then 'Chickpet, Bengaluru'
+    else 'Majestic, Bengaluru'
+  end,
+  area_tag = case
+    when area_tag ilike '%kyath%' then 'Jayanagar'
+    when area_tag ilike '%vasanth%' then 'Peenya'
+    when area_tag ilike '%apmc%' then 'Yeshwanthpur'
+    when area_tag ilike '%chickpet%' then 'Chickpet'
+    else 'Majestic'
+  end,
+  pincode = case
+    when coalesce(area, location) ilike '%kyath%' then '560011'
+    when coalesce(area, location) ilike '%vasanth%' then '560058'
+    when coalesce(area, location) ilike '%apmc%' then '560022'
+    when coalesce(area, location) ilike '%chickpet%' then '560053'
+    else '560009'
+  end,
+  employer_name = replace(employer_name, 'Local Tumakuru Business', 'Local Bengaluru Business'),
+  employer = replace(employer, 'Local Tumakuru Business', 'Local Bengaluru Business'),
+  lat = case
+    when coalesce(area, location) ilike '%kyath%' then 12.9308
+    when coalesce(area, location) ilike '%vasanth%' then 13.0285
+    when coalesce(area, location) ilike '%apmc%' then 13.0250
+    when coalesce(area, location) ilike '%chickpet%' then 12.9698
+    else 12.9767
+  end,
+  lng = case
+    when coalesce(area, location) ilike '%kyath%' then 77.5838
+    when coalesce(area, location) ilike '%vasanth%' then 77.5197
+    when coalesce(area, location) ilike '%apmc%' then 77.5517
+    when coalesce(area, location) ilike '%chickpet%' then 77.5778
+    else 77.5713
+  end
+where lat >= 13.18
+   or lng < 77.30
+   or pincode like '572%'
+   or coalesce(area, location, '') ilike '%tumakuru%'
+   or coalesce(area, location, '') ilike '%tumkur%'
+   or coalesce(area, location, '') ilike '%kyath%'
+   or coalesce(area, location, '') ilike '%vasanth%'
+   or coalesce(area, location, '') ilike '%b.h.%'
+   or employer_name ilike '%Tumakuru%'
+   or employer ilike '%Tumakuru%';
 
 -- 3. WORKERS TABLE
 create table if not exists public.workers (
@@ -79,10 +161,41 @@ create table if not exists public.workers (
   gigs_completed integer not null default 0,
   audio_note text not null default '',
   audio_note_kannada text not null default '',
-  lat double precision not null default 13.3392,
-  lng double precision not null default 77.1140,
+  lat double precision not null default 12.9766,
+  lng double precision not null default 77.5713,
   created_at timestamptz not null default now()
 );
+
+alter table public.workers alter column lat set default 12.9766;
+alter table public.workers alter column lng set default 77.5713;
+
+update public.workers
+set
+  location = case
+    when location ilike '%kyath%' then 'Jayanagar, Bengaluru'
+    when location ilike '%vasanth%' then 'Peenya, Bengaluru'
+    when location ilike '%chickpet%' then 'Chickpet, Bengaluru'
+    else 'Majestic, Bengaluru'
+  end,
+  lat = case
+    when location ilike '%kyath%' then 12.9308
+    when location ilike '%vasanth%' then 13.0285
+    when location ilike '%chickpet%' then 12.9698
+    else 12.9767
+  end,
+  lng = case
+    when location ilike '%kyath%' then 77.5838
+    when location ilike '%vasanth%' then 77.5197
+    when location ilike '%chickpet%' then 77.5778
+    else 77.5713
+  end
+where lat >= 13.18
+   or lng < 77.30
+   or location ilike '%tumakuru%'
+   or location ilike '%tumkur%'
+   or location ilike '%kyath%'
+   or location ilike '%b.h.%'
+   or location ilike '%vasanth%';
 
 -- 4. SHIFT APPLICATIONS TABLE
 create table if not exists public.shift_applications (

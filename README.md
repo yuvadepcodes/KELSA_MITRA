@@ -86,11 +86,11 @@ public/assets/aistudio/image_a6a8b140.png
 public/assets/aistudio/image_ae9296eb.png
 public/assets/aistudio/image_b16d04a6.png
 public/assets/aistudio/image_bbaea9ee.png
+public/assets/aistudio/image_c5ef4112.png
 public/assets/aistudio/image_da74b3df.png
 public/assets/aistudio/image_f170b8a3.png
 public/assets/aistudio/wHACKiest___Brownie_Challenge_1_80ff2d7b.pdf
-public/icon.svg
-... (+30 more files)
+... (+31 more files)
 ```
 
 ## License

@@ -518,14 +518,14 @@ export default function App() {
   const weeklyEarningsTotal = currentUser?.weeklyEarned ?? 0;
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#14171A] flex flex-col">
+    <div className="min-h-screen overflow-x-hidden bg-[#FAF8F5] text-[#14171A] flex flex-col">
       {/* ================= CLEAN 3-ZONE TOP APP BAR ================= */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200/90">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
           {/* Zone 1: Localized Brand Wordmark */}
           <a
             href="#top"
-            className="text-xl font-extrabold tracking-tight text-[#14171A] whitespace-nowrap shrink-0 inline-flex items-baseline"
+            className="text-lg sm:text-xl font-extrabold tracking-tight text-[#14171A] whitespace-nowrap shrink-0 inline-flex items-baseline"
           >
             <span>{brand.prefix}</span>
             <span className={`text-[#EA580C] ml-0.5 ${brand.suffixFontClass}`}>{brand.suffix}</span>
@@ -584,7 +584,7 @@ export default function App() {
           </nav>
 
           {/* Zone 3: Profile Pill + Install PWA + Locality Selector + Language Switcher */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton lang={lang} />
 
             <button
@@ -596,17 +596,27 @@ export default function App() {
                   setIsOnboardingOpen(true);
                 }
               }}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-xl border border-stone-200 bg-stone-100 hover:bg-stone-200/70 text-xs font-bold text-[#14171A] transition cursor-pointer max-w-[165px]"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[36px] min-w-[36px] px-2 sm:px-2.5 py-1 rounded-xl border border-stone-200 bg-stone-100 hover:bg-stone-200/70 text-[11px] sm:text-xs font-bold text-[#14171A] transition cursor-pointer max-w-[92px] sm:max-w-[165px]"
               title="Account & Role"
+              aria-label="Account and Role"
             >
               <User className={`w-3.5 h-3.5 shrink-0 ${currentUser?.role === 'employer' ? 'text-[#2563EB]' : 'text-[#EA580C]'}`} />
-              <span className="truncate">
+              <span className="truncate hidden sm:inline">
                 {currentUser
                   ? `${localizeDisplayName(currentUser.name, lang)} · ${localizeRoleLabel(currentUser.role, lang)}`
                   : lang === 'kn'
                   ? 'ಸೈನ್ ಇನ್'
                   : lang === 'hi'
                   ? 'साइन इन'
+                  : 'Sign In'}
+              </span>
+              <span className="truncate sm:hidden">
+                {currentUser
+                  ? localizeDisplayName(currentUser.name, lang).split(' ')[0]
+                  : lang === 'kn'
+                  ? 'ಲಾಗಿನ್'
+                  : lang === 'hi'
+                  ? 'लॉगिन'
                   : 'Sign In'}
               </span>
             </button>
@@ -627,13 +637,13 @@ export default function App() {
               </select>
             </div>
 
-            <div className="relative flex items-center bg-stone-100 p-1 rounded-xl text-xs font-bold border border-stone-200/70">
+            <div className="relative flex items-center bg-stone-100 p-0.5 sm:p-1 rounded-xl text-[11px] sm:text-xs font-bold border border-stone-200/70">
               {(['kn', 'hi', 'en'] as SupportedLang[]).map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setLang(code)}
-                  className={`relative z-10 px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`relative z-10 px-2 sm:px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                     lang === code ? 'text-[#14171A]' : 'text-stone-500 hover:text-[#14171A]'
                   }`}
                 >
@@ -653,7 +663,7 @@ export default function App() {
       </header>
 
       {/* ================= MAIN WORKSPACE ================= */}
-      <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-28 space-y-6">
+      <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 space-y-4 sm:space-y-6">
         {/* ================= ACCOUNT PROFILE & REQUIREMENTS VIEW ================= */}
         {showAccountPanel && (
           <AccountProfileView
@@ -686,35 +696,39 @@ export default function App() {
         {!showAccountPanel && role === 'worker' && workerSection === 'discover' && (
           <>
             {/* Daily Duty & Quick Earnings Bar (Swiggy/Rapido Partner Pattern) */}
-            <section className="bg-white rounded-2xl border border-stone-200/90 p-4 sm:px-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex items-center justify-between sm:justify-start gap-4">
+            <section className="bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:px-6 sm:py-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => setOnDutyToday((v) => !v)}
-                  className={`relative inline-flex items-center gap-3 px-3.5 py-2 rounded-xl border transition cursor-pointer min-h-[44px] ${
+                  className={`relative inline-flex items-center gap-2.5 sm:gap-3 px-3 sm:px-3.5 py-2 rounded-xl border transition cursor-pointer min-h-[44px] ${
                     onDutyToday
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                       : 'bg-stone-100 border-stone-200 text-stone-600'
                   }`}
                 >
                   <span
-                    className={`w-10 h-6 rounded-full p-0.5 transition-colors flex items-center ${
+                    className={`w-9 sm:w-10 h-5.5 sm:h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
                       onDutyToday ? 'bg-[#10B981] justify-end' : 'bg-stone-300 justify-start'
                     }`}
                   >
-                    <motion.span layout className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                    <motion.span layout className="w-4.5 sm:w-5 h-4.5 sm:h-5 rounded-full bg-white shadow-sm" />
                   </span>
-                  <div className="text-left">
-                    <span className="text-xs font-extrabold block leading-none">
+                  <div className="text-left min-w-0">
+                    <span className="text-xs font-extrabold block leading-tight whitespace-nowrap">
                       {onDutyToday
                         ? lang === 'kn'
-                          ? 'ಇಂದು ಕೆಲಸಕ್ಕೆ ಸಿದ್ಧ (On Duty)'
-                          : 'Available for Work Today'
+                          ? 'ಇಂದು ಸಿದ್ಧ (On Duty)'
+                          : lang === 'hi'
+                          ? 'आज उपलब्ध (On Duty)'
+                          : 'On Duty Today'
                         : lang === 'kn'
-                        ? 'ವಿರಾಮದಲ್ಲಿ (Off Duty)'
+                        ? 'ವಿರಾಮ (Off Duty)'
+                        : lang === 'hi'
+                        ? 'विराम (Off Duty)'
                         : 'Paused Today'}
                     </span>
-                    <span className="text-[11px] opacity-75 block mt-0.5">
+                    <span className="hidden sm:block text-[11px] opacity-75 mt-0.5">
                       {onDutyToday ? 'Receiving local owner calls' : 'Tap to receive local shift alerts'}
                     </span>
                   </div>
@@ -723,10 +737,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setWorkerSection('shifts')}
-                  className="text-left px-3.5 py-2 rounded-xl hover:bg-stone-50 transition cursor-pointer"
+                  className="text-right sm:text-left px-2.5 sm:px-3.5 py-1.5 rounded-xl hover:bg-stone-50 transition cursor-pointer shrink-0 min-h-[44px] flex flex-col justify-center"
                 >
-                  <span className="text-[11px] font-semibold text-stone-500 block">This Week</span>
-                  <span className="text-base font-extrabold text-[#059669] tabular-nums">
+                  <span className="text-[11px] font-semibold text-stone-500 block leading-none">This Week</span>
+                  <span className="text-base font-extrabold text-[#059669] tabular-nums mt-0.5 leading-tight">
                     ₹{weeklyEarningsTotal.toLocaleString('en-IN')}
                   </span>
                 </button>
@@ -734,41 +748,53 @@ export default function App() {
 
               {/* Zero-Typing Voice Search Input */}
               <div className="flex items-center gap-2 flex-1 lg:max-w-xl">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <div className="relative flex-1 min-w-0">
+                  <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={
                       lang === 'kn'
-                        ? 'ಕೆಲಸ ಅಥವಾ ಏರಿಯಾ ಹುಡುಕಿ (ಉದಾ: ಗೌಂಡಿ, ಚಿಕ್ಕಪೇಟೆ)...'
-                        : 'Search trade or nearby area (e.g., Mason, Chickpet)...'
+                        ? 'ಕೆಲಸ ಅಥವಾ ಏರಿಯಾ ಹುಡುಕಿ...'
+                        : lang === 'hi'
+                        ? 'काम या इलाका खोजें...'
+                        : 'Search trade or area...'
                     }
-                    className="w-full min-h-[44px] pl-10 pr-4 bg-[#FAF8F5] border border-stone-200 rounded-xl text-sm font-medium placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
+                    className="w-full min-h-[44px] pl-9 pr-8 bg-[#FAF8F5] border border-stone-200 rounded-xl text-sm font-medium placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-[#14171A] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.95 }}
                   onClick={startElevenLabsVoice}
-                  className="min-h-[44px] px-4 bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] font-extrabold text-xs sm:text-sm rounded-xl shadow-xs inline-flex items-center gap-2 whitespace-nowrap transition cursor-pointer"
+                  className="min-h-[44px] px-3.5 sm:px-4 bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] font-extrabold text-xs sm:text-sm rounded-xl shadow-xs inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition cursor-pointer shrink-0"
                 >
-                  <Mic className="w-4 h-4" />
-                  <span>{lang === 'kn' ? 'ಮಾತನಾಡಿ' : 'Voice'}</span>
+                  <Mic className="w-4 h-4 shrink-0" />
+                  <span>{lang === 'kn' ? 'ಮಾತನಾಡಿ' : lang === 'hi' ? 'बोलें' : 'Voice'}</span>
                 </motion.button>
               </div>
             </section>
 
             {/* Filter Chips & Sort Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 pb-0.5">
                 {categories.map((cat) => (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition min-h-[38px] cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition min-h-[40px] cursor-pointer shrink-0 ${
                       selectedCategory === cat
                         ? 'bg-[#14171A] text-white'
                         : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
@@ -779,13 +805,13 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
                 {/* Mobile List/Map Segmented Switch */}
                 <div className="flex lg:hidden items-center bg-stone-200/80 p-1 rounded-xl text-xs font-bold">
                   <button
                     type="button"
                     onClick={() => setMobileDisplay('list')}
-                    className={`px-3 py-1.5 rounded-lg transition ${
+                    className={`min-h-[32px] px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
                       mobileDisplay === 'list' ? 'bg-white text-[#14171A] shadow-xs' : 'text-stone-600'
                     }`}
                   >
@@ -794,7 +820,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setMobileDisplay('map')}
-                    className={`px-3 py-1.5 rounded-lg transition ${
+                    className={`min-h-[32px] px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
                       mobileDisplay === 'map' ? 'bg-white text-[#14171A] shadow-xs' : 'text-stone-600'
                     }`}
                   >
@@ -802,18 +828,37 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-white border border-stone-200 px-3 py-1.5 rounded-xl text-xs font-bold text-stone-700 min-h-[38px]">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-stone-400" />
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'nearest' | 'highest' | 'immediate')}
-                    aria-label="Sort jobs"
-                    className="bg-transparent focus:outline-none cursor-pointer"
-                  >
-                    <option value="nearest">Nearest first</option>
-                    <option value="highest">Highest pay</option>
-                    <option value="immediate">Immediate start</option>
-                  </select>
+                <div className="flex items-center gap-1.5">
+                  {/* Mobile / Tablet Locality Picker */}
+                  <div className="flex lg:hidden items-center gap-1 bg-white border border-stone-200 px-2.5 py-1.5 rounded-xl text-xs font-bold text-stone-700 min-h-[40px]">
+                    <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
+                    <select
+                      value={selectedLocality}
+                      onChange={(e) => setSelectedLocality(e.target.value)}
+                      aria-label="Filter by Bengaluru Locality"
+                      className="bg-transparent focus:outline-none cursor-pointer max-w-[105px] truncate"
+                    >
+                      {BENGALURU_LOCALITIES.map((loc) => (
+                        <option key={loc.id} value={loc.id}>
+                          {lang === 'kn' ? loc.kn : loc.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 bg-white border border-stone-200 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-stone-700 min-h-[40px]">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as 'nearest' | 'highest' | 'immediate')}
+                      aria-label="Sort jobs"
+                      className="bg-transparent focus:outline-none cursor-pointer"
+                    >
+                      <option value="nearest">Nearest</option>
+                      <option value="highest">Top Pay</option>
+                      <option value="immediate">Immediate</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>
@@ -896,101 +941,105 @@ export default function App() {
                       <article
                         key={job.id}
                         onClick={() => setSelectedJobId(job.id)}
-                        className={`bg-white rounded-2xl p-5 border transition cursor-pointer ${
+                        className={`bg-white rounded-2xl p-4 sm:p-5 border transition cursor-pointer ${
                           isSelected
                             ? 'border-[#EA580C] shadow-md ring-1 ring-[#EA580C]/20'
                             : 'border-stone-200/90 hover:border-stone-300 shadow-xs'
                         }`}
                       >
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div className="flex items-start justify-between gap-3">
                           <div className="space-y-1 flex-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
-                              <span className="font-bold text-[#2563EB] inline-flex items-center gap-1">
-                                <ShieldCheck className="w-3.5 h-3.5" />
-                                {job.employer}
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-stone-500">
+                              <span className="font-bold text-[#2563EB] inline-flex items-center gap-1 truncate max-w-[165px] sm:max-w-none">
+                                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">{job.employer}</span>
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{job.timeAgo}</span>
                               <span aria-hidden="true">·</span>
                               <span className="font-semibold text-[#EA580C]">
-                                {job.slotsLeft} {job.slotsLeft === 1 ? 'spot left' : 'spots left'}
+                                {job.slotsLeft} {job.slotsLeft === 1 ? 'spot' : 'spots'}
                               </span>
                             </div>
 
-                            <h3 className="text-base sm:text-lg font-extrabold text-[#14171A] leading-snug">
+                            <h3 className="text-[15px] sm:text-lg font-extrabold text-[#14171A] leading-snug">
                               {localizedTitle}
                             </h3>
                             {lang !== 'en' && (
-                              <p className="text-xs font-medium text-stone-500">{job.titleEnglish}</p>
+                              <p className="text-xs font-medium text-stone-500 truncate">{job.titleEnglish}</p>
                             )}
                           </div>
 
-                          {/* Big Tabular Emerald Pay */}
-                          <div className="sm:text-right shrink-0 flex sm:block items-baseline justify-between border-t sm:border-t-0 pt-2 sm:pt-0 border-stone-100">
-                            <div className="text-xl sm:text-2xl font-extrabold text-[#059669] tabular-nums tracking-tight">
+                          {/* Big Tabular Emerald Pay pinned top-right */}
+                          <div className="text-right shrink-0">
+                            <div className="text-lg sm:text-2xl font-extrabold text-[#059669] tabular-nums tracking-tight leading-none">
                               ₹{job.wage}
-                              <span className="text-xs font-bold text-stone-500 ml-0.5">{job.wageUnit}</span>
+                              <span className="text-[11px] sm:text-xs font-bold text-stone-500 ml-0.5">{job.wageUnit}</span>
                             </div>
-                            <span className="text-[11px] font-bold text-stone-500 block">
+                            <span className="text-[10px] sm:text-[11px] font-bold text-stone-500 block mt-1">
                               {job.paymentMode}
                             </span>
                           </div>
                         </div>
 
-                        <p className="text-xs text-stone-600 mt-2.5 leading-relaxed">{localizedDesc}</p>
+                        <p className="text-xs text-stone-600 mt-2 sm:mt-2.5 leading-relaxed">{localizedDesc}</p>
 
                         {/* Shift Metadata & Actions */}
-                        <div className="mt-4 pt-3.5 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-600">
+                        <div className="mt-3.5 sm:mt-4 pt-3 sm:pt-3.5 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 text-xs text-stone-600">
                             <span className="inline-flex items-center gap-1 font-semibold text-[#14171A]">
-                              <MapPin className="w-3.5 h-3.5 text-[#EA580C]" />
+                              <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
                               {job.distanceKm} km · {job.areaTag}
                             </span>
                             <span className="inline-flex items-center gap-1">
                               {job.distanceKm <= 1.5 ? (
-                                <Footprints className="w-3.5 h-3.5 text-stone-400" />
+                                <Footprints className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                               ) : (
-                                <Bus className="w-3.5 h-3.5 text-stone-400" />
+                                <Bus className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                               )}
                               {job.commuteNote}
                             </span>
                             <span className="inline-flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5 text-stone-400" />
+                              <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                               {job.shiftTime}
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => handlePlayAudio(job.id, `${localizedTitle}. ${localizedDesc}`)}
-                              className={`min-h-[40px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                              className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 ${
                                 isPlaying
                                   ? 'bg-amber-100 text-[#EA580C]'
                                   : 'bg-stone-100 hover:bg-stone-200 text-stone-800'
                               }`}
                             >
                               {isPlaying ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                              <span>{isPlaying ? 'Stop' : lang === 'kn' ? 'ಕೇಳಿ' : 'Listen'}</span>
+                              <span>{isPlaying ? 'Stop' : lang === 'kn' ? 'ಕೇಳಿ' : lang === 'hi' ? 'सुनें' : 'Listen'}</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => setModalJob(job)}
-                              className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                              className={`flex-1 sm:flex-initial min-h-[44px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                                 isApplied
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                   : 'bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A]'
                               }`}
                             >
-                              {isApplied ? <Check className="w-3.5 h-3.5" /> : <PhoneCall className="w-3.5 h-3.5" />}
-                              <span>
+                              {isApplied ? <Check className="w-3.5 h-3.5 shrink-0" /> : <PhoneCall className="w-3.5 h-3.5 shrink-0" />}
+                              <span className="whitespace-nowrap">
                                 {isApplied
                                   ? lang === 'kn'
                                     ? 'ದೃಢೀಕರಿಸಲಾಗಿದೆ'
+                                    : lang === 'hi'
+                                    ? 'कन्फर्म'
                                     : 'Accepted'
                                   : lang === 'kn'
                                   ? 'ಕೆಲಸ ಪಡೆಯಿರಿ'
+                                  : lang === 'hi'
+                                  ? 'काम लें / कॉल'
                                   : 'Accept / Call'}
                               </span>
                             </button>
@@ -1017,7 +1066,7 @@ export default function App() {
                   onSelectId={setSelectedJobId}
                   onRadiusChange={setRadiusKm}
                   onSelectJobAction={(job) => setModalJob(job)}
-                  heightClass="h-[360px] lg:h-[400px]"
+                  heightClass="h-[290px] sm:h-[360px] lg:h-[400px]"
                 />
               </div>
             </div>
@@ -1026,12 +1075,12 @@ export default function App() {
 
         {/* ================= WORKER MY SHIFTS & PASSBOOK ================= */}
         {!showAccountPanel && role === 'worker' && workerSection === 'shifts' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
             {/* Active Shifts */}
-            <section className="lg:col-span-7 bg-white rounded-3xl border border-stone-200/90 p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-extrabold text-[#14171A]">
+            <section className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 p-4 sm:p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#14171A]">
                     {lang === 'kn' ? 'ನನ್ನ ದೃಢೀಕರಿಸಿದ ಶಿಫ್ಟ್‌ಗಳು' : 'My Active Shifts'}
                   </h2>
                   <p className="text-xs text-stone-500">
@@ -1041,14 +1090,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setWorkerSection('discover')}
-                  className="text-xs font-extrabold text-[#EA580C] hover:underline cursor-pointer"
+                  className="text-xs font-extrabold text-[#EA580C] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
                 >
-                  + Find More Work
+                  + Find Work
                 </button>
               </div>
 
               {myShifts.length === 0 ? (
-                <div className="bg-[#FAF8F5] rounded-2xl p-8 text-center border border-stone-200/70 space-y-3">
+                <div className="bg-[#FAF8F5] rounded-2xl p-6 sm:p-8 text-center border border-stone-200/70 space-y-3">
                   <Briefcase className="w-8 h-8 text-stone-400 mx-auto" />
                   <p className="text-sm font-bold text-[#14171A]">No active shifts yet today</p>
                   <p className="text-xs text-stone-500 max-w-sm mx-auto">
@@ -1057,7 +1106,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setWorkerSection('discover')}
-                    className="px-4 py-2.5 rounded-xl bg-[#14171A] text-white text-xs font-extrabold cursor-pointer"
+                    className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#14171A] text-white text-xs font-extrabold cursor-pointer"
                   >
                     Browse Nearby Jobs
                   </button>
@@ -1067,9 +1116,9 @@ export default function App() {
                   {myShifts.map((item) => (
                     <div
                       key={item.id}
-                      className="p-4 rounded-2xl bg-[#FAF8F5] border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-3.5 sm:p-4 rounded-2xl bg-[#FAF8F5] border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-xs font-extrabold text-[#059669]">{item.status}</span>
                         <h3 className="text-sm font-extrabold text-[#14171A] mt-0.5">
                           {lang === 'kn' ? item.job.titleKannada : item.job.titleEnglish}
@@ -1078,13 +1127,13 @@ export default function App() {
                           {item.job.employer} · {item.job.shiftTime} · {item.job.location}
                         </p>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-200/60">
                         <span className="text-base font-extrabold text-[#059669] tabular-nums">
                           ₹{item.job.wage}
                         </span>
                         <a
                           href={`tel:${item.job.phone}`}
-                          className="min-h-[40px] px-3.5 rounded-xl bg-[#14171A] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                          className="min-h-[44px] px-4 rounded-xl bg-[#14171A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
                         >
                           <PhoneCall className="w-3.5 h-3.5 text-amber-400" />
                           <span>Call Owner</span>
@@ -1097,10 +1146,10 @@ export default function App() {
             </section>
 
             {/* KhataBook-style Earnings Passbook */}
-            <section className="lg:col-span-5 bg-white rounded-3xl border border-stone-200/90 p-6 shadow-xs space-y-4">
+            <section className="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 p-4 sm:p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-extrabold text-[#14171A]">
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#14171A]">
                     {lang === 'kn' ? 'ವಾರದ ಗಳಿಕೆ ಪಾಸ್‌ಬುಕ್' : 'Weekly Payout Passbook'}
                   </h2>
                   <p className="text-xs text-stone-500">Verified UPI & cash daily settlements</p>
@@ -1108,7 +1157,7 @@ export default function App() {
                 <Wallet className="w-5 h-5 text-[#059669]" />
               </div>
 
-              <div className="bg-[#14171A] text-white rounded-2xl p-5">
+              <div className="bg-[#14171A] text-white rounded-2xl p-4 sm:p-5">
                 <span className="text-xs text-stone-400">Settled This Week</span>
                 <div className="text-3xl font-extrabold text-emerald-400 tabular-nums mt-1">
                   ₹{weeklyEarningsTotal.toLocaleString('en-IN')}
@@ -1124,13 +1173,13 @@ export default function App() {
                 ) : (
                   payouts.map((p) => (
                     <div key={p.id} className="py-3 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-extrabold text-[#14171A]">{p.employer}</p>
-                        <p className="text-[11px] text-stone-500">
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-[#14171A] truncate">{p.employer}</p>
+                        <p className="text-[11px] text-stone-500 truncate">
                           {p.role} · {p.date}
                         </p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         <span className="text-sm font-extrabold text-[#059669] tabular-nums">+₹{p.amount}</span>
                         <span className="block text-[10px] font-bold text-stone-500">{p.mode} Settled</span>
                       </div>
@@ -1144,9 +1193,9 @@ export default function App() {
 
         {/* ================= EMPLOYER MODE ================= */}
         {!showAccountPanel && role === 'employer' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
             {/* Left: 15-Second Voice Job Poster */}
-            <section className="lg:col-span-5 bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs space-y-5">
+            <section className="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-stone-200/90 shadow-xs space-y-4 sm:space-y-5">
               <div>
                 <h2 className="text-lg font-extrabold text-[#14171A]">
                   {lang === 'kn' ? '15 ಸೆಕೆಂಡಿನಲ್ಲಿ ಕೆಲಸಗಾರರನ್ನು ಕರೆಯಿರಿ' : 'Hire Local Help in 15 Seconds'}
@@ -1285,19 +1334,19 @@ export default function App() {
 
             {/* Right: Verified Workers Nearby + Map Toggle */}
             <section className="lg:col-span-7 space-y-4">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-extrabold text-[#14171A]">
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#14171A]">
                     {lang === 'kn' ? 'ಹತ್ತಿರದ ಪರಿಶೀಲಿಸಿದ ಕೆಲಸಗಾರರು' : 'Available Workers Within 5 km'}
                   </h2>
                   <p className="text-xs text-stone-500">Tap “5s Intro” to hear the worker’s voice profile.</p>
                 </div>
 
-                <div className="flex items-center bg-stone-200/80 p-1 rounded-xl text-xs font-bold">
+                <div className="flex items-center self-start sm:self-auto bg-stone-200/80 p-1 rounded-xl text-xs font-bold shrink-0">
                   <button
                     type="button"
                     onClick={() => setEmployerView('list')}
-                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                    className={`min-h-[34px] px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                       employerView === 'list' ? 'bg-white text-[#14171A] shadow-xs' : 'text-stone-600'
                     }`}
                   >
@@ -1306,7 +1355,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setEmployerView('map')}
-                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                    className={`min-h-[34px] px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                       employerView === 'map' ? 'bg-white text-[#14171A] shadow-xs' : 'text-stone-600'
                     }`}
                   >
@@ -1323,7 +1372,7 @@ export default function App() {
                   radiusKm={radiusKm}
                   onRadiusChange={setRadiusKm}
                   onSelectWorkerCall={handleInviteWorker}
-                  heightClass="h-[380px]"
+                  heightClass="h-[300px] sm:h-[380px]"
                 />
               ) : (
                 <div className="space-y-3">
@@ -1335,9 +1384,9 @@ export default function App() {
                     return (
                       <article
                         key={w.id}
-                        className="bg-white rounded-2xl p-5 border border-stone-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4"
                       >
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
                             <span className="text-base font-extrabold text-[#14171A]">
                               {lang === 'kn'
@@ -1359,39 +1408,41 @@ export default function App() {
                           <p className="text-xs text-stone-600 italic">“{introText}”</p>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
-                          <div className="text-left sm:text-right mr-1">
+                        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-stone-100">
+                          <div className="text-left sm:text-right mr-1 shrink-0">
                             <span className="text-base font-extrabold text-[#059669] tabular-nums">
                               ₹{w.wageExpected}
                             </span>
                             <span className="block text-[10px] text-stone-500">/day</span>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => handlePlayAudio(w.id, introText)}
-                            className={`min-h-[42px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                              isPlaying
-                                ? 'bg-amber-100 text-[#EA580C]'
-                                : 'bg-stone-100 hover:bg-stone-200 text-stone-800'
-                            }`}
-                          >
-                            {isPlaying ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                            <span>{isPlaying ? 'Playing' : '5s Intro'}</span>
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handlePlayAudio(w.id, introText)}
+                              className={`min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                                isPlaying
+                                  ? 'bg-amber-100 text-[#EA580C]'
+                                  : 'bg-stone-100 hover:bg-stone-200 text-stone-800'
+                              }`}
+                            >
+                              {isPlaying ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                              <span>{isPlaying ? 'Playing' : '5s Intro'}</span>
+                            </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleInviteWorker(w)}
-                            className={`min-h-[42px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                              isInvited
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-[#14171A] hover:bg-stone-800 text-white'
-                            }`}
-                          >
-                            {isInvited ? <Check className="w-3.5 h-3.5" /> : <PhoneCall className="w-3.5 h-3.5 text-amber-400" />}
-                            <span>{isInvited ? 'Invited' : 'Call / Hire'}</span>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handleInviteWorker(w)}
+                              className={`min-h-[44px] px-3.5 sm:px-4 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                                isInvited
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-[#14171A] hover:bg-stone-800 text-white'
+                              }`}
+                            >
+                              {isInvited ? <Check className="w-3.5 h-3.5" /> : <PhoneCall className="w-3.5 h-3.5 text-amber-400" />}
+                              <span>{isInvited ? 'Invited' : 'Call / Hire'}</span>
+                            </button>
+                          </div>
                         </div>
                       </article>
                     );
@@ -1405,11 +1456,11 @@ export default function App() {
 
       {/* Quiet Production Footer with Architecture Spec Link */}
       <footer className="border-t border-stone-200 bg-white py-5 px-4 sm:px-6 mb-16 md:mb-0">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500 text-center sm:text-left">
           <p>
             <strong className="text-[#14171A]">{brand.full}</strong> · Hyper-Local Direct Work Network (5–10 km) · Zero-commission direct work
           </p>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4">
             <a
               href="https://t.me/KelsaMitra_bot"
               target="_blank"
@@ -1431,8 +1482,8 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Bottom Tab Bar (Thumb-zone navigation, compact height) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 grid grid-cols-4 h-16">
+      {/* Mobile Bottom Tab Bar (Thumb-zone navigation, compact height + safe-area) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 grid grid-cols-5 h-16 pb-safe">
         <button
           type="button"
           onClick={() => {
@@ -1441,14 +1492,14 @@ export default function App() {
             setWorkerSection('discover');
             setMobileDisplay('list');
           }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
+          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
             !showAccountPanel && role === 'worker' && workerSection === 'discover' && mobileDisplay === 'list'
               ? 'text-[#EA580C]'
               : 'text-stone-500'
           }`}
         >
           <Briefcase className="w-5 h-5" />
-          <span>Jobs</span>
+          <span>{lang === 'kn' ? 'ಕೆಲಸ' : lang === 'hi' ? 'काम' : 'Jobs'}</span>
         </button>
 
         <button
@@ -1459,12 +1510,14 @@ export default function App() {
             setWorkerSection('discover');
             setMobileDisplay('map');
           }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
-            !showAccountPanel && role === 'worker' && mobileDisplay === 'map' ? 'text-[#EA580C]' : 'text-stone-500'
+          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
+            !showAccountPanel && role === 'worker' && workerSection === 'discover' && mobileDisplay === 'map'
+              ? 'text-[#EA580C]'
+              : 'text-stone-500'
           }`}
         >
           <Navigation className="w-5 h-5" />
-          <span>Map</span>
+          <span>{lang === 'kn' ? 'ನಕ್ಷೆ' : lang === 'hi' ? 'नक्शा' : 'Map'}</span>
         </button>
 
         <button
@@ -1474,18 +1527,39 @@ export default function App() {
             setRole('worker');
             setWorkerSection('shifts');
           }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
+          className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
             !showAccountPanel && role === 'worker' && workerSection === 'shifts' ? 'text-[#EA580C]' : 'text-stone-500'
           }`}
         >
-          <Wallet className="w-5 h-5" />
-          <span>Shifts ({myShifts.length})</span>
+          <div className="relative">
+            <Wallet className="w-5 h-5" />
+            {myShifts.length > 0 && (
+              <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#059669] text-white text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                {myShifts.length}
+              </span>
+            )}
+          </div>
+          <span>{lang === 'kn' ? 'ಶಿಫ್ಟ್' : lang === 'hi' ? 'शिफ्ट' : 'Shifts'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowAccountPanel(false);
+            setRole('employer');
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
+            !showAccountPanel && role === 'employer' ? 'text-[#2563EB]' : 'text-stone-500'
+          }`}
+        >
+          <Building2 className="w-5 h-5" />
+          <span>{lang === 'kn' ? 'ನೇಮಿಸಿ' : lang === 'hi' ? 'रखें' : 'Hire'}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setShowAccountPanel(true)}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
+          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
             showAccountPanel
               ? currentUser?.role === 'employer' || role === 'employer'
                 ? 'text-[#2563EB]'
@@ -1494,7 +1568,7 @@ export default function App() {
           }`}
         >
           <User className="w-5 h-5" />
-          <span>{lang === 'kn' ? 'ಖಾತೆ' : 'Account'}</span>
+          <span>{lang === 'kn' ? 'ಖಾತೆ' : lang === 'hi' ? 'खाता' : 'Account'}</span>
         </button>
       </nav>
 

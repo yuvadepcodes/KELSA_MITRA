@@ -1,14 +1,41 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     background-color: #FAF8F5;
     color: #14171A;
-    font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', 'Noto Sans Devanagari', sans-serif;
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
   }
 }
 
-/* Custom scrollbar for clean UI */
+/* Hide scrollbars cleanly for mobile horizontal category rails */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe area bottom padding for notched mobile devices */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Custom scrollbar for desktop clean UI */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -27,6 +54,5 @@
 /* Keep Leaflet controls cleanly beneath sticky header & drawers */
 .leaflet-container {
   z-index: 1 !important;
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', 'Noto Sans Devanagari', sans-serif;
 }
-

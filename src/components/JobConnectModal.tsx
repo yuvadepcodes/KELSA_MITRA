@@ -32,23 +32,23 @@ export default function JobConnectModal({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '100%', opacity: 0 }}
           transition={{ type: 'spring', damping: 30, stiffness: 340 }}
-          className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-stone-200"
+          className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl border border-stone-200 max-h-[90vh] overflow-y-auto"
         >
-          <div className="w-10 h-1.5 bg-stone-300 rounded-full mx-auto mb-4 sm:hidden" />
+          <div className="w-10 h-1.5 bg-stone-300 rounded-full mx-auto mb-3.5 sm:hidden" />
 
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-bold text-[#2563EB] flex items-center gap-1">
-                <ShieldCheck className="w-4 h-4" />
-                <span>{job.employer} · {job.ownerName}</span>
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span className="truncate">{job.employer} · {job.ownerName}</span>
               </p>
               <h3 className="text-lg font-extrabold text-[#14171A] mt-1 leading-snug">{title}</h3>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-stone-400 hover:text-[#14171A] rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center"
+              className="p-2 text-stone-400 hover:text-[#14171A] rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
               aria-label="Close shift details"
             >
               <X className="w-5 h-5" />
@@ -56,7 +56,7 @@ export default function JobConnectModal({
           </div>
 
           {/* Key Shift Summary Grid */}
-          <div className="mt-5 bg-[#FAF8F5] rounded-2xl p-4 border border-stone-200/80 space-y-3">
+          <div className="mt-4 sm:mt-5 bg-[#FAF8F5] rounded-2xl p-3.5 sm:p-4 border border-stone-200/80 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-stone-500">Guaranteed Pay</span>
               <span className="text-xl font-extrabold text-[#059669] tabular-nums">
@@ -93,14 +93,14 @@ export default function JobConnectModal({
           </div>
 
           {/* Direct Actions */}
-          <div className="mt-5 space-y-2.5">
+          <div className="mt-4 sm:mt-5 space-y-2.5">
             <a
               href={`tel:${job.phone}`}
               onClick={() => onConfirmShift(job)}
-              className="w-full min-h-[48px] bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] font-extrabold text-sm rounded-2xl shadow-sm flex items-center justify-center gap-2 transition"
+              className="w-full min-h-[48px] bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] font-extrabold text-sm rounded-2xl shadow-sm flex items-center justify-center gap-2 transition px-4"
             >
-              <PhoneCall className="w-4 h-4" />
-              <span>
+              <PhoneCall className="w-4 h-4 shrink-0" />
+              <span className="truncate">
                 {lang === 'kn'
                   ? `ಮಾಲೀಕರಿಗೆ ಕರೆ ಮಾಡಿ (${job.phone})`
                   : `Call ${job.ownerName} (${job.phone})`}
@@ -112,17 +112,17 @@ export default function JobConnectModal({
                 type="button"
                 onClick={() => onConfirmShift(job)}
                 disabled={isAlreadyApplied}
-                className={`min-h-[46px] px-4 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`min-h-[46px] px-3 rounded-2xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                   isAlreadyApplied
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                     : 'bg-[#14171A] hover:bg-stone-800 text-white'
                 }`}
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span className="truncate">
                   {isAlreadyApplied
                     ? lang === 'kn'
-                      ? 'ಶಿಫ್ಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ'
+                      ? 'ದೃಢೀಕರಿಸಲಾಗಿದೆ'
                       : 'In My Shifts'
                     : lang === 'kn'
                     ? 'ಕೆಲಸ ಒಪ್ಪಿಕೊಳ್ಳಿ'
@@ -136,10 +136,10 @@ export default function JobConnectModal({
                 )}`}
                 target="_blank"
                 rel="noreferrer"
-                className="min-h-[46px] px-4 rounded-2xl border border-stone-200 bg-white hover:bg-stone-50 text-[#14171A] text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
+                className="min-h-[46px] px-3 rounded-2xl border border-stone-200 bg-white hover:bg-stone-50 text-[#14171A] text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1.5 transition whitespace-nowrap"
               >
-                <MessageSquare className="w-4 h-4 text-[#059669]" />
-                <span>WhatsApp Reply</span>
+                <MessageSquare className="w-4 h-4 text-[#059669] shrink-0" />
+                <span>WhatsApp</span>
               </a>
             </div>
           </div>

@@ -169,25 +169,25 @@ export default function BengaluruRadar({
   }, [radiusKm]);
 
   return (
-    <div className="bg-white rounded-3xl border border-stone-200/90 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 shadow-sm overflow-hidden">
       {/* Map Header Bar */}
-      <div className="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-extrabold text-[#14171A]">
+      <div className="px-4 sm:px-5 py-3 border-b border-stone-100 flex items-center justify-between gap-2.5">
+        <div className="min-w-0">
+          <h3 className="text-sm font-extrabold text-[#14171A] truncate">
             {lang === 'kn' ? 'ನೇರ ನಕ್ಷೆ' : lang === 'hi' ? 'लाइव मानचित्र' : 'Live Area Map'}
           </h3>
-          <p className="text-[11px] text-stone-500">
+          <p className="text-[11px] text-stone-500 truncate">
             {mode === 'jobs'
               ? `${visibleJobs.length} shifts within ${radiusKm} km`
-              : `${visibleWorkers.length} available workers within ${radiusKm} km`}
+              : `${visibleWorkers.length} workers within ${radiusKm} km`}
           </p>
         </div>
 
-        <div className="flex items-center bg-stone-100 p-1 rounded-xl text-xs font-bold">
+        <div className="flex items-center bg-stone-100 p-1 rounded-xl text-xs font-bold shrink-0">
           <button
             type="button"
             onClick={() => onRadiusChange(5)}
-            className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
+            className={`min-h-[32px] px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
               radiusKm === 5 ? 'bg-white text-[#14171A] shadow-sm' : 'text-stone-600 hover:text-[#14171A]'
             }`}
           >
@@ -196,7 +196,7 @@ export default function BengaluruRadar({
           <button
             type="button"
             onClick={() => onRadiusChange(10)}
-            className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
+            className={`min-h-[32px] px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
               radiusKm === 10 ? 'bg-white text-[#14171A] shadow-sm' : 'text-stone-600 hover:text-[#14171A]'
             }`}
           >
@@ -212,7 +212,7 @@ export default function BengaluruRadar({
 
       {/* Synced Bottom Shift/Worker Preview */}
       {mode === 'jobs' && selectedJob && (
-        <div className="p-4 bg-[#FAF8F5] border-t border-stone-200/80 space-y-3">
+        <div className="p-3.5 sm:p-4 bg-[#FAF8F5] border-t border-stone-200/80 space-y-2.5 sm:space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-bold text-[#2563EB] truncate">{selectedJob.employer}</p>
@@ -230,7 +230,7 @@ export default function BengaluruRadar({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-600">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-600">
             <span className="inline-flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-[#EA580C]" />
               {selectedJob.location} ({selectedJob.distanceKm} km)
@@ -248,7 +248,7 @@ export default function BengaluruRadar({
           <button
             type="button"
             onClick={() => onSelectJobAction && onSelectJobAction(selectedJob)}
-            className="w-full min-h-[42px] bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+            className="w-full min-h-[44px] bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
             <PhoneCall className="w-3.5 h-3.5" />
             <span>{lang === 'kn' ? 'ಶಿಫ್ಟ್ ಒಪ್ಪಿಕೊಳ್ಳಿ / ಕರೆ ಮಾಡಿ' : 'Accept Shift / Call Owner'}</span>
@@ -257,7 +257,7 @@ export default function BengaluruRadar({
       )}
 
       {mode === 'workers' && selectedWorker && (
-        <div className="p-4 bg-[#FAF8F5] border-t border-stone-200/80 flex items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 bg-[#FAF8F5] border-t border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="min-w-0">
             <p className="text-xs font-bold text-[#059669]">
               {selectedWorker.rating} ★ · {selectedWorker.gigsCompleted} gigs · {selectedWorker.distanceKm} km
@@ -271,7 +271,7 @@ export default function BengaluruRadar({
           <button
             type="button"
             onClick={() => onSelectWorkerCall && onSelectWorkerCall(selectedWorker)}
-            className="min-h-[42px] px-4 bg-[#14171A] hover:bg-stone-800 text-white font-extrabold text-xs rounded-xl inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+            className="w-full sm:w-auto min-h-[44px] px-4 bg-[#14171A] hover:bg-stone-800 text-white font-extrabold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0 transition cursor-pointer"
           >
             <Navigation className="w-3.5 h-3.5 text-amber-400" />
             <span>Call ₹{selectedWorker.wageExpected}</span>

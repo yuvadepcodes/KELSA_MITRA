@@ -59,9 +59,9 @@ export default function ElevenLabsVoiceSheet({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '100%', opacity: 0 }}
           transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-          className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-stone-200 flex flex-col max-h-[88vh]"
+          className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl border border-stone-200 flex flex-col max-h-[88vh]"
         >
-          <div className="w-10 h-1.5 bg-stone-300 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
+          <div className="w-10 h-1.5 bg-stone-300 rounded-full mx-auto mb-3 sm:hidden shrink-0" />
 
           {/* Header */}
           <div className="flex items-center justify-between gap-3 pb-4 border-b border-stone-100 shrink-0">
@@ -110,7 +110,7 @@ export default function ElevenLabsVoiceSheet({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-stone-400 hover:text-[#14171A] rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer"
+              className="p-2 text-stone-400 hover:text-[#14171A] rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
               aria-label="Close voice sheet"
             >
               <X className="w-5 h-5" />
@@ -200,11 +200,11 @@ export default function ElevenLabsVoiceSheet({
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder="Or type command (e.g. Electrician near Majestic ₹750)..."
-              className="flex-1 min-h-[42px] px-3.5 bg-[#FAF8F5] border border-stone-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="flex-1 min-h-[44px] px-3.5 bg-[#FAF8F5] border border-stone-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <button
               type="submit"
-              className="min-h-[42px] px-3.5 rounded-xl bg-stone-900 text-white flex items-center justify-center cursor-pointer"
+              className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-stone-900 text-white flex items-center justify-center cursor-pointer"
               aria-label="Send message"
             >
               <Send className="w-4 h-4" />

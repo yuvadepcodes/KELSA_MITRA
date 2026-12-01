@@ -949,14 +949,14 @@ export default function OnboardingModal({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '100%', opacity: 0 }}
           transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-          className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200 max-h-[92vh] overflow-y-auto"
+          className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl border border-stone-200 max-h-[92vh] overflow-y-auto"
         >
-          <div className="w-10 h-1.5 bg-stone-300 rounded-full mx-auto mb-4 sm:hidden" />
+          <div className="w-10 h-1.5 bg-stone-300 rounded-full mx-auto mb-3.5 sm:hidden" />
 
           {/* Header */}
           <div className="flex items-start justify-between gap-3 mb-3">
-            <div>
-              <h2 className="text-xl font-extrabold text-[#14171A] tracking-tight">
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#14171A] tracking-tight">
                 {currentUser
                   ? lang === 'kn'
                     ? 'ನಿಮ್ಮ ಖಾತೆ ವಿವರ'
@@ -987,7 +987,7 @@ export default function OnboardingModal({
             <button
               type="button"
               onClick={handleCloseModal}
-              className="p-2 text-stone-400 hover:text-[#14171A] rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer"
+              className="p-2 text-stone-400 hover:text-[#14171A] rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
               aria-label="Close onboarding"
             >
               <X className="w-5 h-5" />
@@ -1352,7 +1352,7 @@ export default function OnboardingModal({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Full Name *"
-                      className="min-h-[38px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="min-h-[44px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <input
                       type="tel"
@@ -1361,21 +1361,21 @@ export default function OnboardingModal({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                       placeholder="10-Digit Mobile *"
-                      className="min-h-[38px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="min-h-[44px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <input
                       type="text"
                       value={area}
                       onChange={(e) => setArea(e.target.value)}
                       placeholder="Area"
-                      className="min-h-[38px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="min-h-[44px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <input
                       type="text"
                       value={tradeOrBusiness}
                       onChange={(e) => setTradeOrBusiness(e.target.value)}
                       placeholder={role === 'employer' ? 'Business' : 'Skill / Trade'}
-                      className="min-h-[38px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="min-h-[44px] px-2.5 bg-white border border-stone-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
 

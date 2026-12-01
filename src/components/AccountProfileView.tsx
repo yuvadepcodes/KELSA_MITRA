@@ -176,10 +176,10 @@ export default function AccountProfileView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Top Account Summary Banner */}
-      <section className="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 p-4 sm:p-6 shadow-xs space-y-4 sm:space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
           <div className="flex items-start gap-3.5">
             <div
               className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0 ${
@@ -238,20 +238,20 @@ export default function AccountProfileView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={onVoiceUpdate}
-              className="min-h-[44px] px-4 bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] font-extrabold text-xs rounded-2xl inline-flex items-center justify-center gap-2 transition cursor-pointer"
+              className="flex-1 sm:flex-initial min-h-[44px] px-3.5 sm:px-4 bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] font-extrabold text-xs rounded-2xl inline-flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap"
             >
-              <Mic className="w-4 h-4" />
+              <Mic className="w-4 h-4 shrink-0" />
               <span>{lang === 'kn' ? 'ಧ್ವನಿಯಿಂದ ನವೀಕರಿಸಿ' : 'Update by Voice'}</span>
             </button>
 
             <button
               type="button"
               onClick={onSwitchAccount}
-              className="min-h-[44px] px-3.5 rounded-2xl border border-stone-200 bg-[#FAF8F5] hover:bg-stone-100 text-xs font-bold text-stone-700 inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-2xl border border-stone-200 bg-[#FAF8F5] hover:bg-stone-100 text-xs font-bold text-stone-700 inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
               title="Sign in or switch account"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -261,8 +261,8 @@ export default function AccountProfileView({
         </div>
 
         {/* Work & Activity Metrics Strip */}
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div className="bg-[#FAF8F5] border border-stone-200/80 rounded-2xl p-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="bg-[#FAF8F5] border border-stone-200/80 rounded-2xl p-3 sm:p-3.5">
             <span className="text-[11px] font-semibold text-stone-500 block">
               {role === 'employer'
                 ? lang === 'kn'
@@ -277,7 +277,7 @@ export default function AccountProfileView({
             </span>
           </div>
 
-          <div className="bg-[#FAF8F5] border border-stone-200/80 rounded-2xl p-3.5">
+          <div className="bg-[#FAF8F5] border border-stone-200/80 rounded-2xl p-3 sm:p-3.5">
             <span className="text-[11px] font-semibold text-stone-500 block">
               {role === 'employer' ? 'Workers Invited' : 'Weekly Earned'}
             </span>
@@ -288,15 +288,15 @@ export default function AccountProfileView({
             </span>
           </div>
 
-          <div className="bg-[#FAF8F5] border border-stone-200/80 rounded-2xl p-3.5">
+          <div className="col-span-2 sm:col-span-1 bg-[#FAF8F5] border border-stone-200/80 rounded-2xl p-3 sm:p-3.5 flex sm:block items-center justify-between">
             <span className="text-[11px] font-semibold text-stone-500 block">Trust Rating</span>
             {displayRating !== null ? (
-              <span className="text-xl sm:text-2xl font-extrabold text-[#14171A] tabular-nums mt-0.5 inline-flex items-center gap-1">
+              <span className="text-xl sm:text-2xl font-extrabold text-[#14171A] tabular-nums sm:mt-0.5 inline-flex items-center gap-1">
                 {displayRating}
                 <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
               </span>
             ) : (
-              <span className="text-base sm:text-lg font-extrabold text-stone-600 mt-1 block">
+              <span className="text-sm sm:text-lg font-extrabold text-stone-600 sm:mt-1 block">
                 New <span className="text-[11px] font-medium text-stone-400">(No ratings yet)</span>
               </span>
             )}
@@ -305,8 +305,8 @@ export default function AccountProfileView({
       </section>
 
       {/* Main Grid: Editable Account & Requirements Form + Workspace Switch */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <section className="lg:col-span-7 bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-xs">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+        <section className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 p-4 sm:p-6 shadow-xs">
           <div className="mb-4">
             <h3 className="text-base font-extrabold text-[#14171A]">
               {lang === 'kn'
@@ -488,7 +488,7 @@ export default function AccountProfileView({
                     key={mode}
                     type="button"
                     onClick={() => setPaymentPreference(mode)}
-                    className={`min-h-[40px] px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    className={`min-h-[44px] px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
                       paymentPreference === mode
                         ? 'bg-[#14171A] text-white border-[#14171A]'
                         : 'bg-[#FAF8F5] text-stone-700 border-stone-200 hover:bg-stone-100'
@@ -526,7 +526,7 @@ export default function AccountProfileView({
 
         {/* Right Column: Quick Workspace Switch + Activity Log */}
         <section className="lg:col-span-5 space-y-4">
-          <div className="bg-white rounded-3xl border border-stone-200/90 p-5 shadow-xs space-y-3">
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 p-4 sm:p-5 shadow-xs space-y-3">
             <h3 className="text-sm font-extrabold text-[#14171A]">Quick Workspace Switch</h3>
             <p className="text-xs text-stone-500">
               Jump directly to browse nearby shifts or post a job opening for workers.
@@ -558,7 +558,7 @@ export default function AccountProfileView({
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-stone-200/90 p-5 shadow-xs space-y-3">
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 p-4 sm:p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-[#14171A]">
                 {role === 'employer' ? 'Recent Local Openings' : 'Recent Confirmed Shifts'}

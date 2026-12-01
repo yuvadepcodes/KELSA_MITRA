@@ -23,11 +23,12 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ lang = 'kn' 
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 py-1 rounded-xl bg-[#14171A] hover:bg-stone-800 text-white text-xs font-extrabold shadow-xs transition cursor-pointer whitespace-nowrap"
-        title="Install KELSA Mitra App"
+        className="inline-flex items-center justify-center gap-1.5 min-h-[36px] min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[#14171A] hover:bg-stone-800 text-white text-xs font-extrabold shadow-xs transition cursor-pointer whitespace-nowrap shrink-0"
+        title={label}
+        aria-label={label}
       >
         <Download className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-        <span>{label}</span>
+        <span className="hidden sm:inline">{label}</span>
       </button>
     );
   }
@@ -38,11 +39,12 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ lang = 'kn' 
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 py-1 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-[#14171A] text-xs font-extrabold transition cursor-pointer whitespace-nowrap"
-          title="Install on iPhone or iPad"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[36px] min-w-[36px] px-2 sm:px-3 py-1 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-[#14171A] text-xs font-extrabold transition cursor-pointer whitespace-nowrap shrink-0"
+          title={label}
+          aria-label={label}
         >
           <Download className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
-          <span>{label}</span>
+          <span className="hidden sm:inline">{label}</span>
         </button>
 
         {showIOSGuide && (

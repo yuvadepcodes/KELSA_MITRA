@@ -73,6 +73,8 @@ index.html
 metadata.json
 package.json
 public/apple-touch-icon.png
+public/assets/aistudio/WhatsApp_Image_2026-12-01_at_7.07.32_PM_753a6b47.jpeg
+public/assets/aistudio/WhatsApp_Image_2026-12-01_at_7.19.44_PM_ca2ced24.jpeg
 public/assets/aistudio/image_189889bb.png
 public/assets/aistudio/image_84f74b81.png
 public/assets/aistudio/image_892ff2ef.png
@@ -88,9 +90,7 @@ public/pwa-512x512.png
 public/pwa-maskable-512x512.png
 scripts/generate-readme.mjs
 scripts/install-hooks.sh
-scripts/whack-commit.mjs
-server.ts
-... (+22 more files)
+... (+24 more files)
 ```
 
 ## License

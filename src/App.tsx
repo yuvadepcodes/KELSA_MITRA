@@ -12,6 +12,7 @@ import JobConnectModal from './components/JobConnectModal';
 import OnboardingModal from './components/OnboardingModal';
 import ElevenLabsVoiceSheet, { TranscriptEntry } from './components/ElevenLabsVoiceSheet';
 import AccountProfileView from './components/AccountProfileView';
+import { AppShell, NavTab, Toast, VoiceOrbState } from './components/ui';
 import {
   Job,
   Worker,
@@ -196,6 +197,7 @@ export default function App() {
   const brand = getBrandParts(lang);
 
   useEffect(() => {
+    document.documentElement.lang = lang;
     document.title = `${brand.full} — ${
       lang === 'kn'
         ? 'ಧ್ವನಿ ಆಧಾರಿತ ಸ್ಥಳೀಯ ಕೆಲಸ'
@@ -204,6 +206,30 @@ export default function App() {
         : 'Voice-First Local Job Matching'
     }`;
   }, [brand.full, lang]);
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTyping) return;
+      if (e.key === '/' && !isOnboardingOpen && !isVoiceSheetOpen) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.code === 'Space' && !isOnboardingOpen && !isVoiceSheetOpen && !modalJob) {
+        e.preventDefault();
+        startElevenLabsVoice();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOnboardingOpen, isVoiceSheetOpen, modalJob]);
 
   const showToast = (title: string, detail: string) => {
     setToast({ title, detail });
@@ -474,141 +500,54 @@ export default function App() {
 
   const weeklyEarningsTotal = currentUser?.weeklyEarned ?? 0;
 
+  const activeTab: NavTab = showAccountPanel
+    ? 'account'
+    : role === 'employer'
+    ? 'employer'
+    : workerSection === 'shifts'
+    ? 'shifts'
+    : 'discover';
+
+  const handleSelectTab = (tab: NavTab) => {
+    if (tab === 'account') {
+      setShowAccountPanel(true);
+      return;
+    }
+    setShowAccountPanel(false);
+    if (tab === 'employer') {
+      setRole('employer');
+    } else if (tab === 'shifts') {
+      setRole('worker');
+      setWorkerSection('shifts');
+    } else {
+      setRole('worker');
+      setWorkerSection('discover');
+      setMobileDisplay('list');
+    }
+  };
+
+  const orbState: VoiceOrbState = voiceError
+    ? 'error'
+    : voiceSheetStatus === 'transcribing'
+    ? 'thinking'
+    : voiceSheetStatus;
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#14171A] flex flex-col">
-      {/* ================= CLEAN 3-ZONE TOP APP BAR ================= */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200/90">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          {/* Zone 1: Localized Brand Wordmark */}
-          <a
-            href="#top"
-            className="text-xl font-extrabold tracking-tight text-[#14171A] whitespace-nowrap shrink-0 inline-flex items-baseline"
-          >
-            <span>{brand.prefix}</span>
-            <span className={`text-[#EA580C] ml-0.5 ${brand.suffixFontClass}`}>{brand.suffix}</span>
-          </a>
-
-          {/* Zone 2: Primary App Navigation (Desktop) */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-stone-600">
-            <button
-              type="button"
-              onClick={() => {
-                setShowAccountPanel(false);
-                setRole('worker');
-                setWorkerSection('discover');
-              }}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !showAccountPanel && role === 'worker' && workerSection === 'discover'
-                  ? 'border-[#EA580C] text-[#14171A] font-bold'
-                  : 'border-transparent hover:text-[#14171A]'
-              }`}
-            >
-              {lang === 'kn' ? 'ಕೆಲಸ ಹುಡುಕಿ' : lang === 'hi' ? 'काम खोजें' : 'Find Work'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowAccountPanel(false);
-                setRole('worker');
-                setWorkerSection('shifts');
-              }}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !showAccountPanel && role === 'worker' && workerSection === 'shifts'
-                  ? 'border-[#EA580C] text-[#14171A] font-bold'
-                  : 'border-transparent hover:text-[#14171A]'
-              }`}
-            >
-              {lang === 'kn'
-                ? `ನನ್ನ ಶಿಫ್ಟ್‌ಗಳು (${myShifts.length})`
-                : lang === 'hi'
-                ? `मेरी शिफ्ट (${myShifts.length})`
-                : `My Shifts (${myShifts.length})`}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowAccountPanel(false);
-                setRole('employer');
-              }}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !showAccountPanel && role === 'employer'
-                  ? 'border-[#2563EB] text-[#14171A] font-bold'
-                  : 'border-transparent hover:text-[#14171A]'
-              }`}
-            >
-              {lang === 'kn' ? 'ಕೆಲಸಗಾರರನ್ನು ನೇಮಿಸಿ' : lang === 'hi' ? 'कामगार रखें' : 'Hire Staff'}
-            </button>
-          </nav>
-
-          {/* Zone 3: Profile Pill + Locality Selector + Language Switcher */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                if (currentUser) {
-                  setShowAccountPanel(true);
-                } else {
-                  setIsOnboardingOpen(true);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-xl border border-stone-200 bg-stone-100 hover:bg-stone-200/70 text-xs font-bold text-[#14171A] transition cursor-pointer max-w-[165px]"
-              title="Account & Role"
-            >
-              <User className={`w-3.5 h-3.5 shrink-0 ${currentUser?.role === 'employer' ? 'text-[#2563EB]' : 'text-[#EA580C]'}`} />
-              <span className="truncate">
-                {currentUser
-                  ? `${localizeDisplayName(currentUser.name, lang)} · ${localizeRoleLabel(currentUser.role, lang)}`
-                  : lang === 'kn'
-                  ? 'ಸೈನ್ ಇನ್'
-                  : lang === 'hi'
-                  ? 'साइन इन'
-                  : 'Sign In'}
-              </span>
-            </button>
-
-            <div className="hidden lg:flex items-center gap-1.5 text-xs font-semibold text-stone-700 bg-stone-100 px-2.5 py-1.5 rounded-xl border border-stone-200/80">
-              <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
-              <select
-                value={selectedLocality}
-                onChange={(e) => setSelectedLocality(e.target.value)}
-                aria-label="Select Tumakuru Locality"
-                className="bg-transparent text-xs font-bold text-[#14171A] focus:outline-none cursor-pointer"
-              >
-                {TUMAKURU_LOCALITIES.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    {lang === 'kn' ? loc.kn : loc.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="relative flex items-center bg-stone-100 p-1 rounded-xl text-xs font-bold border border-stone-200/70">
-              {(['kn', 'hi', 'en'] as SupportedLang[]).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  className={`relative z-10 px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                    lang === code ? 'text-[#14171A]' : 'text-stone-500 hover:text-[#14171A]'
-                  }`}
-                >
-                  {lang === code && (
-                    <motion.span
-                      layoutId="langPill"
-                      transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                      className="absolute inset-0 bg-white rounded-lg shadow-sm -z-10"
-                    />
-                  )}
-                  {code === 'kn' ? 'ಕನ್ನಡ' : code === 'hi' ? 'हिंदी' : 'ENG'}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ================= MAIN WORKSPACE ================= */}
-      <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-28 space-y-6">
+    <AppShell
+      lang={lang}
+      onLangChange={setLang}
+      activeTab={activeTab}
+      onSelectTab={handleSelectTab}
+      role={role}
+      currentUser={currentUser}
+      myShiftsCount={myShifts.length}
+      selectedLocality={selectedLocality}
+      onLocalityChange={setSelectedLocality}
+      voiceState={orbState}
+      onOpenVoice={startElevenLabsVoice}
+      onOpenOnboarding={() => setIsOnboardingOpen(true)}
+      onOpenArch={() => setIsArchOpen(true)}
+    >
         {/* ================= ACCOUNT PROFILE & REQUIREMENTS VIEW ================= */}
         {showAccountPanel && (
           <AccountProfileView
@@ -692,6 +631,7 @@ export default function App() {
                 <div className="relative flex-1">
                   <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
+                    ref={searchInputRef}
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -1354,132 +1294,8 @@ export default function App() {
             </section>
           </div>
         )}
-      </main>
-
-      {/* Quiet Production Footer with Architecture Spec Link */}
-      <footer className="border-t border-stone-200 bg-white py-5 px-4 sm:px-6 mb-16 md:mb-0">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
-          <p>
-            <strong className="text-[#14171A]">{brand.full}</strong> · Hyper-Local Direct Work Network (5–10 km) · Zero-commission direct work
-          </p>
-          <button
-            type="button"
-            onClick={() => setIsArchOpen(true)}
-            className="text-xs font-semibold text-stone-600 hover:text-[#14171A] inline-flex items-center gap-1.5 underline underline-offset-4 cursor-pointer"
-          >
-            <Cpu className="w-3.5 h-3.5 text-[#2563EB]" />
-            <span>Platform Architecture</span>
-          </button>
-        </div>
-      </footer>
-
-      {/* Mobile Bottom Tab Bar (Thumb-zone navigation, compact height) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 grid grid-cols-4 h-16">
-        <button
-          type="button"
-          onClick={() => {
-            setShowAccountPanel(false);
-            setRole('worker');
-            setWorkerSection('discover');
-            setMobileDisplay('list');
-          }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
-            !showAccountPanel && role === 'worker' && workerSection === 'discover' && mobileDisplay === 'list'
-              ? 'text-[#EA580C]'
-              : 'text-stone-500'
-          }`}
-        >
-          <Briefcase className="w-5 h-5" />
-          <span>Jobs</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setShowAccountPanel(false);
-            setRole('worker');
-            setWorkerSection('discover');
-            setMobileDisplay('map');
-          }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
-            !showAccountPanel && role === 'worker' && mobileDisplay === 'map' ? 'text-[#EA580C]' : 'text-stone-500'
-          }`}
-        >
-          <Navigation className="w-5 h-5" />
-          <span>Map</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setShowAccountPanel(false);
-            setRole('worker');
-            setWorkerSection('shifts');
-          }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
-            !showAccountPanel && role === 'worker' && workerSection === 'shifts' ? 'text-[#EA580C]' : 'text-stone-500'
-          }`}
-        >
-          <Wallet className="w-5 h-5" />
-          <span>Shifts ({myShifts.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setShowAccountPanel(true)}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold ${
-            showAccountPanel
-              ? currentUser?.role === 'employer' || role === 'employer'
-                ? 'text-[#2563EB]'
-                : 'text-[#EA580C]'
-              : 'text-stone-500'
-          }`}
-        >
-          <User className="w-5 h-5" />
-          <span>{lang === 'kn' ? 'ಖಾತೆ' : 'Account'}</span>
-        </button>
-      </nav>
-
-      {/* Desktop Floating Voice Assistant Trigger */}
-      <div className="hidden md:block fixed bottom-6 right-6 z-30">
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.95 }}
-          onClick={startElevenLabsVoice}
-          className="flex items-center gap-2.5 bg-[#14171A] hover:bg-stone-800 text-white pl-3 pr-5 py-2.5 rounded-full shadow-xl border border-stone-700 cursor-pointer transition"
-        >
-          <span className="w-9 h-9 rounded-full bg-gradient-to-br from-[#F59E0B] to-[#EA580C] flex items-center justify-center text-white">
-            <Mic className="w-4 h-4" />
-          </span>
-          <span className="text-xs font-extrabold whitespace-nowrap">
-            {role === 'worker'
-              ? lang === 'kn'
-                ? 'ಧ್ವನಿ ಸಹಾಯಕ'
-                : 'Voice Search'
-              : lang === 'kn'
-              ? 'ಧ್ವನಿ ಪೋಸ್ಟ್'
-              : 'Voice Post'}
-          </span>
-        </motion.button>
-      </div>
-
       {/* Confirmation Toast */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 18 }}
-            className="fixed bottom-20 right-4 left-4 sm:left-auto sm:w-96 z-50 bg-[#14171A] text-white p-4 rounded-2xl shadow-2xl border border-emerald-500/40 flex items-start gap-3"
-          >
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-extrabold text-emerald-400">{toast.title}</p>
-              <p className="text-xs text-stone-300 mt-0.5">{toast.detail}</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Toast toast={toast} />
 
       {/* Onboarding & Account Modal */}
       <OnboardingModal
@@ -1588,6 +1404,6 @@ export default function App() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </AppShell>
   );
 }

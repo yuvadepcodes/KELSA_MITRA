@@ -227,8 +227,11 @@ function detectBengaluruArea(text: string): AreaDef | undefined {
   return undefined;
 }
 
+type SmsLangMode = SupportedLang | 'bi';
+
 const phoneLangStore = new Map<string, SupportedLang>();
 const lastShownJobsByPhone = new Map<string, JobItem[]>();
+const smsSessionByPhone = new Map<string, { jobs: JobItem[]; offset: number }>();
 
 function getSupabase(): SupabaseClient | null {
   const rawUrl = (
@@ -426,25 +429,59 @@ function pickTitle(job: JobItem, lang: SupportedLang): string {
   return job.titleEnglish;
 }
 
-function formatJobMenuSms(jobs: JobItem[], lang: SupportedLang, prefix?: string): string {
-  const top = jobs.slice(0, 3);
-  const lines = top.map(
-    (j, idx) => `${idx + 1}) ${pickTitle(j, lang)} - Rs.${j.wage}${j.wageUnit}, ${j.areaTag}`
+function formatJobMenuSms(
+  allJobs: JobItem[],
+  langMode: SmsLangMode,
+  prefix?: string,
+  offset = 0
+): string {
+  const safeOffset = allJobs.length > 0 && offset < allJobs.length ? offset : 0;
+  const pageJobs = allJobs.slice(safeOffset, safeOffset + 3);
+  const startNum = allJobs.length > 0 ? safeOffset + 1 : 0;
+  const endNum = safeOffset + pageJobs.length;
+  const pageBadge = allJobs.length > 0 ? `(${startNum}-${endNum} of ${allJobs.length})` : '';
+  const hasMore = safeOffset + 3 < allJobs.length;
+  const maxOpt = Math.max(1, pageJobs.length);
+  const optRange = maxOpt === 1 ? '1' : maxOpt === 2 ? '1,2' : '1,2,3';
+
+  if (langMode === 'bi') {
+    const lines = pageJobs.map((j, idx) => {
+      const enTitle = j.titleEnglish;
+      const knTitle = j.titleKannada && j.titleKannada !== enTitle ? ` / ${j.titleKannada}` : '';
+      return `${idx + 1}) ${enTitle}${knTitle} - Rs.${j.wage}${j.wageUnit}, ${j.areaTag}`;
+    });
+    const head = prefix || `Welcome to KELSA Mitra / ಕೆಲಸ ಮಿತ್ರಗೆ ಸ್ವಾಗತ ${pageBadge}:`.trim();
+    const moreLine = hasMore
+      ? 'MORE for next jobs / ಮುಂದಿನ ಕೆಲಸಗಳಿಗೆ MORE ಕಳುಹಿಸಿ'
+      : 'MORE to restart list / ಮೊದಲಿನಿಂದ ನೋಡಲು MORE ಕಳುಹಿಸಿ';
+    const foot = [
+      `Reply ${optRange} to Apply / ಅರ್ಜಿಗೆ ${optRange} ಕಳುಹಿಸಿ`,
+      moreLine,
+      'Reply KN (ಕನ್ನಡ) / EN (English)',
+    ].join('\n');
+    return `${head}\n${lines.join('\n')}\n${foot}`;
+  }
+
+  const lines = pageJobs.map(
+    (j, idx) => `${idx + 1}) ${pickTitle(j, langMode)} - Rs.${j.wage}${j.wageUnit}, ${j.areaTag}`
   );
 
-  if (lang === 'kn') {
-    const head = prefix || 'KELSAಮಿತ್ರ ಬೆಂಗಳೂರು ಕೆಲಸಗಳು:';
-    const foot = 'ಅರ್ಜಿಗಾಗಿ 1, 2, 3 ಎಂದು SMS ಮಾಡಿ. ಅಥವಾ ಉದಾ: PLUMBER PEENYA. Engಗೆ EN ಕಳುಹಿಸಿ.';
+  if (langMode === 'kn') {
+    const head = prefix || `KELSAಮಿತ್ರ ಬೆಂಗಳೂರು ಕೆಲಸಗಳು ${pageBadge}:`.trim();
+    const moreHint = hasMore ? 'ಮುಂದಿನ ಕೆಲಸಗಳಿಗೆ MORE ಅಥವಾ ಮುಂದೆ ಕಳುಹಿಸಿ.' : 'ಮೊದಲಿನಿಂದ ನೋಡಲು MORE ಕಳುಹಿಸಿ.';
+    const foot = `ಅರ್ಜಿಗಾಗಿ ${optRange} ಕಳುಹಿಸಿ. ${moreHint} Engಗೆ EN ಕಳುಹಿಸಿ.`;
     return `${head}\n${lines.join('\n')}\n${foot}`;
   }
-  if (lang === 'hi') {
-    const head = prefix || 'KELSAमित्र बेंगलुरु काम:';
-    const foot = 'आवेदन के लिए 1, 2, 3 भेजें। या लिखें: PLUMBER PEENYA. English के लिए EN भेजें।';
+  if (langMode === 'hi') {
+    const head = prefix || `KELSAमित्र बेंगलुरु काम ${pageBadge}:`.trim();
+    const moreHint = hasMore ? 'अगले काम के लिए MORE भेजें।' : 'शुरू से देखने के लिए MORE भेजें।';
+    const foot = `आवेदन के लिए ${optRange} भेजें। ${moreHint} English के लिए EN भेजें।`;
     return `${head}\n${lines.join('\n')}\n${foot}`;
   }
 
-  const head = prefix || 'KELSA Mitra Bengaluru Jobs:';
-  const foot = 'Reply 1, 2 or 3 to Apply. Or SMS job/area e.g. PLUMBER PEENYA. Reply KN for Kannada.';
+  const head = prefix || `KELSA Mitra Bengaluru Jobs ${pageBadge}:`.trim();
+  const moreHint = hasMore ? 'Reply MORE for next jobs.' : 'Reply MORE for first page.';
+  const foot = `Reply ${optRange} to Apply. ${moreHint} Reply KN for Kannada.`;
   return `${head}\n${lines.join('\n')}\n${foot}`;
 }
 
@@ -492,13 +529,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const rawMessage = sanitizeText(params.message || params.text || params.body || '');
   const eventType = (params.event || (rawMessage ? 'sms' : 'missed_call')).toLowerCase();
 
-  let lang: SupportedLang =
-    normalizeLang(params.lang) || phoneLangStore.get(phoneKey) || 'en';
+  const explicitParamLang = normalizeLang(params.lang);
+  let storedLang: SupportedLang | undefined = explicitParamLang || phoneLangStore.get(phoneKey);
 
   const supabase = getSupabase();
 
   // Check stored user language in Supabase if not explicitly passed
-  if (!normalizeLang(params.lang) && !phoneLangStore.has(phoneKey) && supabase && phoneKey !== 'guest') {
+  if (!storedLang && supabase && phoneKey !== 'guest') {
     try {
       const { data } = await supabase
         .from('users')
@@ -508,7 +545,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         .maybeSingle();
       const dbLang = normalizeLang(String(data?.preferred_lang || ''));
       if (dbLang) {
-        lang = dbLang;
+        storedLang = dbLang;
         phoneLangStore.set(phoneKey, dbLang);
       }
     } catch {
@@ -516,10 +553,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
   }
 
+  // First-time / unconfigured callers start in bilingual (English + Kannada) mode
+  let langMode: SmsLangMode = storedLang || 'bi';
+  let lang: SupportedLang = storedLang || 'en';
+
   // Handle language switch commands: KN / HI / EN
   const cmdUpper = rawMessage.toUpperCase();
-  if (cmdUpper === 'KN' || cmdUpper === 'KANNADA') {
+  if (cmdUpper === 'KN' || cmdUpper === 'KANNADA' || rawMessage.trim() === 'ಕನ್ನಡ') {
     lang = 'kn';
+    langMode = 'kn';
     phoneLangStore.set(phoneKey, 'kn');
     if (supabase && phoneKey !== 'guest') {
       try {
@@ -532,19 +574,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
     }
     const jobs = await fetchLiveJobs();
+    smsSessionByPhone.set(phoneKey, { jobs, offset: 0 });
     lastShownJobsByPhone.set(phoneKey, jobs.slice(0, 3));
     sendPlainOrJson(
       res,
       200,
-      formatJobMenuSms(jobs, 'kn', 'ಭಾಷೆ ಕನ್ನಡಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗಿದೆ.'),
+      formatJobMenuSms(jobs, 'kn', `ಭಾಷೆ ಕನ್ನಡಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗಿದೆ (1-${Math.min(3, jobs.length)} of ${jobs.length}):`, 0),
       asJson,
       { event: 'lang_switch', lang: 'kn' }
     );
     return;
   }
 
-  if (cmdUpper === 'HI' || cmdUpper === 'HINDI') {
+  if (cmdUpper === 'HI' || cmdUpper === 'HINDI' || rawMessage.trim() === 'हिंदी') {
     lang = 'hi';
+    langMode = 'hi';
     phoneLangStore.set(phoneKey, 'hi');
     if (supabase && phoneKey !== 'guest') {
       try {
@@ -557,11 +601,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
     }
     const jobs = await fetchLiveJobs();
+    smsSessionByPhone.set(phoneKey, { jobs, offset: 0 });
     lastShownJobsByPhone.set(phoneKey, jobs.slice(0, 3));
     sendPlainOrJson(
       res,
       200,
-      formatJobMenuSms(jobs, 'hi', 'भाषा हिंदी में बदल दी गई है।'),
+      formatJobMenuSms(jobs, 'hi', `भाषा हिंदी में बदल दी गई है (1-${Math.min(3, jobs.length)} of ${jobs.length}):`, 0),
       asJson,
       { event: 'lang_switch', lang: 'hi' }
     );
@@ -570,6 +615,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   if (cmdUpper === 'EN' || cmdUpper === 'ENG' || cmdUpper === 'ENGLISH') {
     lang = 'en';
+    langMode = 'en';
     phoneLangStore.set(phoneKey, 'en');
     if (supabase && phoneKey !== 'guest') {
       try {
@@ -582,23 +628,58 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
     }
     const jobs = await fetchLiveJobs();
+    smsSessionByPhone.set(phoneKey, { jobs, offset: 0 });
     lastShownJobsByPhone.set(phoneKey, jobs.slice(0, 3));
     sendPlainOrJson(
       res,
       200,
-      formatJobMenuSms(jobs, 'en', 'Language set to English.'),
+      formatJobMenuSms(jobs, 'en', `Language set to English (1-${Math.min(3, jobs.length)} of ${jobs.length}):`, 0),
       asJson,
       { event: 'lang_switch', lang: 'en' }
     );
     return;
   }
 
-  // 1. Missed Call Event -> Register user + send top Bengaluru jobs SMS
+  // Handle Pagination Commands: MORE / NEXT / ಮುಂದೆ / 9
+  if (/^(?:more(?:\s+jobs)?|next(?:\s+jobs)?|9)$/i.test(rawMessage) || /^(?:ಮುಂದೆ|ಇನ್ನಷ್ಟು|और)$/i.test(rawMessage.trim())) {
+    const existingSession = smsSessionByPhone.get(phoneKey);
+    const jobs = existingSession?.jobs?.length ? existingSession.jobs : await fetchLiveJobs();
+    const prevOffset = existingSession ? existingSession.offset : 0;
+    const nextOffset = prevOffset + 3 < jobs.length ? prevOffset + 3 : 0;
+    const pageJobs = jobs.slice(nextOffset, nextOffset + 3);
+    smsSessionByPhone.set(phoneKey, { jobs, offset: nextOffset });
+    lastShownJobsByPhone.set(phoneKey, pageJobs);
+
+    const startNum = jobs.length > 0 ? nextOffset + 1 : 0;
+    const endNum = nextOffset + pageJobs.length;
+    const pagePrefix =
+      langMode === 'bi'
+        ? `More Jobs / ಮುಂದಿನ ಕೆಲಸಗಳು (${startNum}-${endNum} of ${jobs.length}):`
+        : langMode === 'kn'
+        ? `ಮುಂದಿನ ಕೆಲಸಗಳು (${startNum}-${endNum} of ${jobs.length}):`
+        : langMode === 'hi'
+        ? `अगले उपलब्ध काम (${startNum}-${endNum} of ${jobs.length}):`
+        : `More Bengaluru Jobs (${startNum}-${endNum} of ${jobs.length}):`;
+
+    sendPlainOrJson(res, 200, formatJobMenuSms(jobs, langMode, pagePrefix, nextOffset), asJson, {
+      event: 'paginate',
+      offset: nextOffset,
+      total: jobs.length,
+    });
+    return;
+  }
+
+  // 1. Missed Call Event -> Register user (keeping bilingual first SMS if no language set) + send top jobs SMS
   if (eventType === 'missed_call' || !rawMessage) {
     if (supabase && phoneKey !== 'guest') {
       try {
         await supabase.from('users').upsert(
-          { name: `Caller ${phoneKey.slice(-4)}`, phone: phoneKey, role: 'worker', preferred_lang: lang },
+          {
+            name: `Caller ${phoneKey.slice(-4)}`,
+            phone: phoneKey,
+            role: 'worker',
+            preferred_lang: storedLang || 'bi',
+          },
           { onConflict: 'phone' }
         );
       } catch {
@@ -607,19 +688,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
 
     const jobs = await fetchLiveJobs();
+    smsSessionByPhone.set(phoneKey, { jobs, offset: 0 });
     lastShownJobsByPhone.set(phoneKey, jobs.slice(0, 3));
 
+    const endNum = Math.min(3, jobs.length);
     const header =
-      lang === 'kn'
-        ? 'KELSAಮಿತ್ರ ಮಿಸ್ಡ್ ಕಾಲ್ ಸ್ವಾಗತ! ಹತ್ತಿರದ ಬೆಂಗಳೂರು ಕೆಲಸಗಳು:'
-        : lang === 'hi'
-        ? 'KELSAमित्र मिस्ड कॉल स्वागत! बेंगलुरु के काम:'
-        : 'Welcome to KELSA Mitra! Top Bengaluru jobs today:';
+      langMode === 'bi'
+        ? `Welcome to KELSA Mitra / ಕೆಲಸ ಮಿತ್ರಗೆ ಸ್ವಾಗತ (1-${endNum} of ${jobs.length}):`
+        : langMode === 'kn'
+        ? `KELSAಮಿತ್ರ ಮಿಸ್ಡ್ ಕಾಲ್ ಸ್ವಾಗತ (1-${endNum} of ${jobs.length}):`
+        : langMode === 'hi'
+        ? `KELSAमित्र मिस्ड कॉल स्वागत (1-${endNum} of ${jobs.length}):`
+        : `Welcome to KELSA Mitra! Jobs (${`1-${endNum} of ${jobs.length}`}):`;
 
-    sendPlainOrJson(res, 200, formatJobMenuSms(jobs, lang, header), asJson, {
+    sendPlainOrJson(res, 200, formatJobMenuSms(jobs, langMode, header, 0), asJson, {
       event: 'missed_call',
       phone: phoneKey,
-      count: Math.min(3, jobs.length),
+      langMode,
+      count: endNum,
+      total: jobs.length,
     });
     return;
   }
@@ -751,7 +838,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
 
     const confirmMsg =
-      lang === 'kn'
+      langMode === 'bi'
+        ? `✅ Shift Confirmed! / ಶಿಫ್ಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ!\nJob: ${chosen.titleEnglish} / ${pickTitle(chosen, 'kn')}\nPay: Rs.${chosen.wage}${chosen.wageUnit} (${chosen.paymentMode})\nArea: ${chosen.location}\nTime: ${chosen.shiftTime}\nCall Owner / ಮಾಲೀಕರು: ${chosen.employer} ${chosen.phone}`
+        : lang === 'kn'
         ? `✅ ಶಿಫ್ಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ!\nಕೆಲಸ: ${pickTitle(chosen, 'kn')}\nಸಂಬಳ: Rs.${chosen.wage}${chosen.wageUnit}\nಸ್ಥಳ: ${chosen.location}\nಸಮಯ: ${chosen.shiftTime}\nಮಾಲೀಕರು: ${chosen.employer} (${chosen.phone})`
         : lang === 'hi'
         ? `✅ शिफ्ट कन्फर्म!\nकाम: ${pickTitle(chosen, 'hi')}\nवेतन: Rs.${chosen.wage}${chosen.wageUnit}\nस्थान: ${chosen.location}\nसमय: ${chosen.shiftTime}\nनियोक्ता: ${chosen.employer} (${chosen.phone})`
@@ -765,7 +854,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  // 4. Search Jobs by Skill / Area / Wage via SMS
+  // 4. Search Jobs by Skill / Area / Wage via SMS (with pagination across full matched list)
   const { skill, area, minWage } = parseQuery(rawMessage);
   const allJobs = await fetchLiveJobs();
   const filtered = allJobs.filter((job) => {
@@ -783,24 +872,31 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return true;
   });
 
-  const results = (filtered.length > 0 ? filtered : allJobs).slice(0, 3);
-  lastShownJobsByPhone.set(phoneKey, results);
+  const baseList = filtered.length > 0 ? filtered : allJobs;
+  smsSessionByPhone.set(phoneKey, { jobs: baseList, offset: 0 });
+  lastShownJobsByPhone.set(phoneKey, baseList.slice(0, 3));
+  const endNum = Math.min(3, baseList.length);
 
   const prefix =
     filtered.length > 0
-      ? lang === 'kn'
-        ? `ಸಿಕ್ಕಿದ ${filtered.length} ಕೆಲಸಗಳು:`
-        : lang === 'hi'
-        ? `${filtered.length} काम मिले:`
-        : `Found ${filtered.length} matching jobs:`
-      : lang === 'kn'
-      ? 'ಹತ್ತಿರದ ಲಭ್ಯವಿರುವ ಕೆಲಸಗಳು:'
-      : lang === 'hi'
-      ? 'बेंगलुरु में उपलब्ध काम:'
-      : 'Top Bengaluru shifts available now:';
+      ? langMode === 'bi'
+        ? `Found ${filtered.length} jobs / ಸಿಕ್ಕಿದ ${filtered.length} ಕೆಲಸಗಳು (1-${endNum} of ${filtered.length}):`
+        : langMode === 'kn'
+        ? `ಸಿಕ್ಕಿದ ${filtered.length} ಕೆಲಸಗಳು (1-${endNum} of ${filtered.length}):`
+        : langMode === 'hi'
+        ? `${filtered.length} काम मिले (1-${endNum} of ${filtered.length}):`
+        : `Found ${filtered.length} matching jobs (1-${endNum} of ${filtered.length}):`
+      : langMode === 'bi'
+      ? `KELSA Mitra Jobs / ಲಭ್ಯವಿರುವ ಕೆಲಸಗಳು (1-${endNum} of ${allJobs.length}):`
+      : langMode === 'kn'
+      ? `ಹತ್ತಿರದ ಲಭ್ಯವಿರುವ ಕೆಲಸಗಳು (1-${endNum} of ${allJobs.length}):`
+      : langMode === 'hi'
+      ? `बेंगलुरु में उपलब्ध काम (1-${endNum} of ${allJobs.length}):`
+      : `Top Bengaluru shifts (1-${endNum} of ${allJobs.length}):`;
 
-  sendPlainOrJson(res, 200, formatJobMenuSms(results, lang, prefix), asJson, {
+  sendPlainOrJson(res, 200, formatJobMenuSms(baseList, langMode, prefix, 0), asJson, {
     event: 'search',
     matched: filtered.length,
+    total: baseList.length,
   });
 }

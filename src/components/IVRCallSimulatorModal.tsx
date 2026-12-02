@@ -55,10 +55,10 @@ const KEYPAD_KEYS = [
   { digit: '6', sub: 'ENG' },
   { digit: '7', sub: '' },
   { digit: '8', sub: '' },
-  { digit: '9', sub: 'Repeat' },
-  { digit: '*', sub: 'Menu' },
+  { digit: '9', sub: 'Next 3' },
+  { digit: '*', sub: 'Repeat' },
   { digit: '0', sub: 'Lang' },
-  { digit: '#', sub: 'Next' },
+  { digit: '#', sub: 'Menu' },
 ];
 
 function playDtmfTone(digit: string) {
@@ -118,34 +118,64 @@ function playRingbackTone() {
   }
 }
 
-function buildIvrMenuScript(batch: Job[], lang: SupportedLang): string {
+function buildIvrMenuScript(
+  batch: Job[],
+  lang: SupportedLang,
+  offset = 0,
+  totalJobs = batch.length
+): string {
   const j1 = batch[0];
   const j2 = batch[1];
   const j3 = batch[2];
+  const hasMore = offset + 3 < totalJobs;
 
   if (lang === 'kn') {
-    const parts = ['ನಮಸ್ಕಾರ! ಕೆಲಸ ಮಿತ್ರ ಧ್ವನಿ ಸಹಾಯವಾಣಿಗೆ ಸ್ವಾಗತ. ಬೆಂಗಳೂರಿನ ಇಂದಿನ ಪ್ರಮುಖ ಕೆಲಸಗಳು:'];
+    const intro =
+      offset === 0
+        ? 'ನಮಸ್ಕಾರ! ಕೆಲಸ ಮಿತ್ರ ಧ್ವನಿ ಸಹಾಯವಾಣಿಗೆ ಸ್ವಾಗತ. ಬೆಂಗಳೂರಿನ ಇಂದಿನ ಕೆಲಸಗಳು:'
+        : `ಮುಂದಿನ ಕೆಲಸಗಳು, ${offset + 1} ರಿಂದ ${offset + batch.length}:`;
+    const parts = [intro];
     if (j1) parts.push(`${j1.areaTag} ನಲ್ಲಿ ${j1.titleKannada || j1.titleEnglish}, ದಿನಕ್ಕೆ ${j1.wage} ರೂಪಾಯಿ, 1 ಒತ್ತಿ.`);
     if (j2) parts.push(`${j2.areaTag} ನಲ್ಲಿ ${j2.titleKannada || j2.titleEnglish}, ದಿನಕ್ಕೆ ${j2.wage} ರೂಪಾಯಿ, 2 ಒತ್ತಿ.`);
     if (j3) parts.push(`${j3.areaTag} ನಲ್ಲಿ ${j3.titleKannada || j3.titleEnglish}, ದಿನಕ್ಕೆ ${j3.wage} ರೂಪಾಯಿ, 3 ಒತ್ತಿ.`);
-    parts.push('ಮತ್ತೆ ಕೇಳಲು 9 ಒತ್ತಿ, ಇಂಗ್ಲಿಷ್‌ಗೆ 6 ಒತ್ತಿ.');
+    parts.push(
+      hasMore
+        ? 'ಮುಂದಿನ 3 ಕೆಲಸಗಳಿಗೆ 9 ಒತ್ತಿ, ಮತ್ತೆ ಕೇಳಲು ಸ್ಟಾರ್ ಒತ್ತಿ, ಇಂಗ್ಲಿಷ್‌ಗೆ 6 ಒತ್ತಿ.'
+        : 'ಮೊದಲ ಪುಟಕ್ಕೆ ಹೋಗಲು 9 ಒತ್ತಿ, ಮತ್ತೆ ಕೇಳಲು ಸ್ಟಾರ್ ಒತ್ತಿ, ಇಂಗ್ಲಿಷ್‌ಗೆ 6 ಒತ್ತಿ.'
+    );
     return parts.join(' ');
   }
 
   if (lang === 'hi') {
-    const parts = ['नमस्ते! केलसा मित्र वॉयस हेल्पलाइन में आपका स्वागत है। बेंगलुरु के आज के मुख्य काम:'];
+    const intro =
+      offset === 0
+        ? 'नमस्ते! केलसा मित्र वॉयस हेल्पलाइन में आपका स्वागत है। बेंगलुरु के आज के काम:'
+        : `अगले काम, ${offset + 1} से ${offset + batch.length}:`;
+    const parts = [intro];
     if (j1) parts.push(`${j1.areaTag} में ${j1.titleHindi || j1.titleEnglish}, ${j1.wage} रुपये प्रति दिन, 1 दबाएं।`);
     if (j2) parts.push(`${j2.areaTag} में ${j2.titleHindi || j2.titleEnglish}, ${j2.wage} रुपये प्रति दिन, 2 दबाएं।`);
     if (j3) parts.push(`${j3.areaTag} में ${j3.titleHindi || j3.titleEnglish}, ${j3.wage} रुपये प्रति दिन, 3 दबाएं।`);
-    parts.push('दोबारा सुनने के लिए 9 दबाएं।');
+    parts.push(
+      hasMore
+        ? 'अगले 3 काम सुनने के लिए 9 दबाएं, या दोबारा सुनने के लिए स्टार दबाएं।'
+        : 'पहले पेज के लिए 9 दबाएं, या दोबारा सुनने के लिए स्टार दबाएं।'
+    );
     return parts.join(' ');
   }
 
-  const parts = ['Namaskara! Welcome to KELSA Mitra Voice Job Helpline. Today in Bengaluru:'];
+  const intro =
+    offset === 0
+      ? 'Namaskara! Welcome to KELSA Mitra Voice Job Helpline. Today in Bengaluru:'
+      : `Showing jobs ${offset + 1} to ${offset + batch.length} of ${totalJobs}:`;
+  const parts = [intro];
   if (j1) parts.push(`For ${j1.titleEnglish} in ${j1.areaTag} at ${j1.wage} rupees, press 1.`);
   if (j2) parts.push(`For ${j2.titleEnglish} in ${j2.areaTag} at ${j2.wage} rupees, press 2.`);
   if (j3) parts.push(`For ${j3.titleEnglish} in ${j3.areaTag} at ${j3.wage} rupees, press 3.`);
-  parts.push('Press 4 for Kannada, 5 for Hindi, or 9 to repeat.');
+  parts.push(
+    hasMore
+      ? 'Press 9 for next 3 jobs, 4 for Kannada, or star to repeat.'
+      : 'Press 9 for first page, 4 for Kannada, or star to repeat.'
+  );
   return parts.join(' ');
 }
 
@@ -233,15 +263,8 @@ export default function IVRCallSimulatorModal({
 
   if (!isOpen) return null;
 
-  const currentBatch = (() => {
-    if (jobs.length === 0) return [];
-    const start = pageOffset % jobs.length;
-    const slice: Job[] = [];
-    for (let i = 0; i < Math.min(3, jobs.length); i += 1) {
-      slice.push(jobs[(start + i) % jobs.length]);
-    }
-    return slice;
-  })();
+  const safePageOffset = jobs.length > 0 && pageOffset < jobs.length ? pageOffset : 0;
+  const currentBatch = jobs.slice(safePageOffset, safePageOffset + 3);
 
   const speakPrompt = async (text: string, spokenLang: SupportedLang) => {
     cancelSignalRef.current.cancelled = true;
@@ -278,7 +301,8 @@ export default function IVRCallSimulatorModal({
 
     ringTimerRef.current = window.setTimeout(() => {
       setCallStatus('connected');
-      const menuPrompt = buildIvrMenuScript(currentBatch, ivrLang);
+      const initialBatch = jobs.slice(0, 3);
+      const menuPrompt = buildIvrMenuScript(initialBatch, ivrLang, 0, jobs.length);
       void speakPrompt(menuPrompt, ivrLang);
     }, 1050);
   };
@@ -326,7 +350,7 @@ export default function IVRCallSimulatorModal({
       setIvrLang('kn');
       setCallStatus('connected');
       setConfirmedJob(null);
-      await speakPrompt(buildIvrMenuScript(currentBatch, 'kn'), 'kn');
+      await speakPrompt(buildIvrMenuScript(currentBatch, 'kn', safePageOffset, jobs.length), 'kn');
       return;
     }
 
@@ -334,7 +358,7 @@ export default function IVRCallSimulatorModal({
       setIvrLang('hi');
       setCallStatus('connected');
       setConfirmedJob(null);
-      await speakPrompt(buildIvrMenuScript(currentBatch, 'hi'), 'hi');
+      await speakPrompt(buildIvrMenuScript(currentBatch, 'hi', safePageOffset, jobs.length), 'hi');
       return;
     }
 
@@ -342,7 +366,7 @@ export default function IVRCallSimulatorModal({
       setIvrLang('en');
       setCallStatus('connected');
       setConfirmedJob(null);
-      await speakPrompt(buildIvrMenuScript(currentBatch, 'en'), 'en');
+      await speakPrompt(buildIvrMenuScript(currentBatch, 'en', safePageOffset, jobs.length), 'en');
       return;
     }
 
@@ -352,27 +376,39 @@ export default function IVRCallSimulatorModal({
       setIvrLang(nextLang);
       setCallStatus('connected');
       setConfirmedJob(null);
-      await speakPrompt(buildIvrMenuScript(currentBatch, nextLang), nextLang);
+      await speakPrompt(
+        buildIvrMenuScript(currentBatch, nextLang, safePageOffset, jobs.length),
+        nextLang
+      );
       return;
     }
 
-    if (digit === '9' || digit === '*') {
+    if (digit === '*') {
       setCallStatus('connected');
       setConfirmedJob(null);
-      await speakPrompt(buildIvrMenuScript(currentBatch, ivrLang), ivrLang);
+      await speakPrompt(
+        buildIvrMenuScript(currentBatch, ivrLang, safePageOffset, jobs.length),
+        ivrLang
+      );
       return;
     }
 
     if (digit === '#') {
-      const nextOffset = jobs.length > 0 ? (pageOffset + 3) % jobs.length : 0;
+      setPageOffset(0);
+      setCallStatus('connected');
+      setConfirmedJob(null);
+      const firstBatch = jobs.slice(0, 3);
+      await speakPrompt(buildIvrMenuScript(firstBatch, ivrLang, 0, jobs.length), ivrLang);
+      return;
+    }
+
+    if (digit === '9') {
+      const nextOffset = jobs.length > 0 && safePageOffset + 3 < jobs.length ? safePageOffset + 3 : 0;
       setPageOffset(nextOffset);
       setCallStatus('connected');
       setConfirmedJob(null);
-      const nextBatch: Job[] = [];
-      for (let i = 0; i < Math.min(3, jobs.length); i += 1) {
-        nextBatch.push(jobs[(nextOffset + i) % jobs.length]);
-      }
-      await speakPrompt(buildIvrMenuScript(nextBatch, ivrLang), ivrLang);
+      const nextBatch = jobs.slice(nextOffset, nextOffset + 3);
+      await speakPrompt(buildIvrMenuScript(nextBatch, ivrLang, nextOffset, jobs.length), ivrLang);
     }
   };
 
@@ -456,7 +492,10 @@ export default function IVRCallSimulatorModal({
                         if (callStatus === 'connected' || callStatus === 'confirmed') {
                           setCallStatus('connected');
                           setConfirmedJob(null);
-                          void speakPrompt(buildIvrMenuScript(currentBatch, code), code);
+                          void speakPrompt(
+                            buildIvrMenuScript(currentBatch, code, safePageOffset, jobs.length),
+                            code
+                          );
                         }
                       }}
                       className={`px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition ${
@@ -521,6 +560,20 @@ export default function IVRCallSimulatorModal({
                 </div>
               ) : (
                 <div className="space-y-1.5">
+                  <div className="flex items-center justify-between px-1 text-[10px] font-bold text-stone-400">
+                    <span>
+                      Jobs {jobs.length > 0 ? safePageOffset + 1 : 0}–
+                      {safePageOffset + currentBatch.length} of {jobs.length}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={callStatus !== 'connected' || jobs.length <= 3}
+                      onClick={() => void handleKeyPress('9')}
+                      className="text-amber-400 hover:text-amber-300 disabled:opacity-40 cursor-pointer"
+                    >
+                      Press 9 · Next 3 →
+                    </button>
+                  </div>
                   {currentBatch.map((job, idx) => (
                     <button
                       key={job.id}
@@ -605,7 +658,7 @@ export default function IVRCallSimulatorModal({
                 <>
                   <button
                     type="button"
-                    onClick={() => void handleKeyPress('9')}
+                    onClick={() => void handleKeyPress('*')}
                     className="min-h-[48px] px-4 rounded-2xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
                     title="Repeat voice menu"
                   >

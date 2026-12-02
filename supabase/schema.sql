@@ -244,3 +244,24 @@ begin
 exception when others then
   null;
 end $$;
+
+-- 7. APPLICATION OBSERVABILITY TELEMETRY TABLE
+create table if not exists public.telemetry_events (
+  id text primary key,
+  timestamp_ms bigint not null,
+  source text not null default 'client',
+  method text not null default 'ACTION',
+  action text not null,
+  status_code integer not null default 200,
+  ok boolean not null default true,
+  duration_ms numeric not null default 1.0,
+  device_id text not null default 'Web-Client',
+  detail text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.telemetry_events enable row level security;
+drop policy if exists "Public read telemetry" on public.telemetry_events;
+create policy "Public read telemetry" on public.telemetry_events for select using (true);
+drop policy if exists "Public insert telemetry" on public.telemetry_events;
+create policy "Public insert telemetry" on public.telemetry_events for insert with check (true);

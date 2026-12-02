@@ -12,20 +12,11 @@ import {
   Smartphone,
   Users,
 } from 'lucide-react';
-
-interface TelemetryEventRecord {
-  id: string;
-  timestamp: number;
-  isoTime: string;
-  source: 'api' | 'client' | 'hardware';
-  method: string;
-  action: string;
-  statusCode: number;
-  ok: boolean;
-  durationMs: number;
-  deviceId: string;
-  detail?: string;
-}
+import {
+  ClientTelemetryRecord,
+  getClientDeviceId,
+  getLocalTelemetryEvents,
+} from '../services/telemetryService';
 
 interface ActiveDeviceRecord {
   deviceId: string;
@@ -54,7 +45,7 @@ interface TelemetrySnapshot {
   activeDevicesCount: number;
   activeDevices: ActiveDeviceRecord[];
   timeline: TimelineBucket[];
-  recentLogs: TelemetryEventRecord[];
+  recentLogs: ClientTelemetryRecord[];
   generatedAt: string;
 }
 
@@ -71,8 +62,136 @@ function formatUptime(sec: number): string {
   return `${rem}s`;
 }
 
+function mergeServerAndLocalSnapshot(
+  serverSnap: TelemetrySnapshot | null,
+  localEvents: ClientTelemetryRecord[]
+): TelemetrySnapshot {
+  const now = Date.now();
+  const serverLogs = serverSnap?.recentLogs || [];
+  const mergedMap = new Map<string, ClientTelemetryRecord>();
+
+  for (const ev of localEvents) {
+    mergedMap.set(ev.id, ev);
+  }
+  for (const ev of serverLogs) {
+    mergedMap.set(ev.id, ev);
+  }
+
+  const allEvents = Array.from(mergedMap.values()).sort((a, b) => a.timestamp - b.timestamp);
+  const oneMinAgo = now - 60_000;
+
+  const totalRequests = Math.max(serverSnap?.totalRequests || 0, allEvents.length);
+  const localRecentCount = allEvents.filter((e) => e.timestamp >= oneMinAgo).length;
+  const requestsLastMinute = Math.max(serverSnap?.requestsLastMinute || 0, localRecentCount);
+
+  const failedRequests = Math.max(
+    serverSnap?.failedRequests || 0,
+    allEvents.filter((e) => !e.ok || e.statusCode >= 400).length
+  );
+  const errorRatePct =
+    totalRequests > 0 ? Number(((failedRequests / totalRequests) * 100).toFixed(1)) : 0;
+
+  const durations = allEvents.map((e) => e.durationMs).sort((a, b) => a - b);
+  const avgLatencyMs =
+    durations.length > 0
+      ? Number((durations.reduce((acc, v) => acc + v, 0) / durations.length).toFixed(1))
+      : serverSnap?.avgLatencyMs || 0;
+  const p95LatencyMs =
+    durations.length > 0
+      ? Number(
+          durations[Math.min(durations.length - 1, Math.ceil(durations.length * 0.95) - 1)].toFixed(
+            1
+          )
+        )
+      : serverSnap?.p95LatencyMs || 0;
+
+  // Build 10-minute timeline from merged real events
+  const currentMinFloor = Math.floor(now / 60_000) * 60_000;
+  const timeline: TimelineBucket[] = [];
+  for (let i = 9; i >= 0; i--) {
+    const start = currentMinFloor - i * 60_000;
+    const end = start + 60_000;
+    const bucketEvents = allEvents.filter((e) => e.timestamp >= start && e.timestamp < end);
+    const serverBucket = serverSnap?.timeline?.find((b) => b.minuteTs === start);
+    const reqCount = Math.max(bucketEvents.length, serverBucket?.requests || 0);
+    const errCount = Math.max(
+      bucketEvents.filter((e) => !e.ok || e.statusCode >= 400).length,
+      serverBucket?.errors || 0
+    );
+    const d = new Date(start);
+    const label = d.toLocaleTimeString('en-IN', {
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const avgLat =
+      bucketEvents.length > 0
+        ? Number(
+            (
+              bucketEvents.reduce((sum, e) => sum + e.durationMs, 0) / bucketEvents.length
+            ).toFixed(1)
+          )
+        : serverBucket?.avgLatencyMs || 0;
+
+    timeline.push({
+      label,
+      minuteTs: start,
+      requests: reqCount,
+      errors: errCount,
+      avgLatencyMs: avgLat,
+    });
+  }
+
+  // Merge active devices (server + current browser + recent local devices in 2m window)
+  const devMap = new Map<string, ActiveDeviceRecord>();
+  for (const d of serverSnap?.activeDevices || []) {
+    devMap.set(d.deviceId, d);
+  }
+  const currentId = getClientDeviceId();
+  if (!devMap.has(currentId)) {
+    devMap.set(currentId, {
+      deviceId: currentId,
+      label: currentId,
+      type: 'browser',
+      lastSeen: now,
+      lastAction: 'Viewing Monitor',
+    });
+  }
+  for (const ev of allEvents) {
+    if (now - ev.timestamp <= 120_000 && !devMap.has(ev.deviceId)) {
+      devMap.set(ev.deviceId, {
+        deviceId: ev.deviceId,
+        label: ev.deviceId,
+        type: ev.source === 'hardware' ? 'hardware' : 'browser',
+        lastSeen: ev.timestamp,
+        lastAction: ev.action,
+      });
+    }
+  }
+
+  const activeDevices = Array.from(devMap.values()).sort((a, b) => b.lastSeen - a.lastSeen);
+
+  return {
+    uptimeSec: serverSnap?.uptimeSec ?? 1,
+    requestsLastMinute,
+    totalRequests,
+    failedRequests,
+    errorRatePct,
+    avgLatencyMs,
+    p95LatencyMs,
+    activeDevicesCount: Math.max(serverSnap?.activeDevicesCount || 0, activeDevices.length),
+    activeDevices,
+    timeline,
+    recentLogs: [...allEvents].slice(-45).reverse(),
+    generatedAt: new Date(now).toISOString(),
+  };
+}
+
 export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDashboardProps) {
-  const [snapshot, setSnapshot] = useState<TelemetrySnapshot | null>(null);
+  const [serverSnapshot, setServerSnapshot] = useState<TelemetrySnapshot | null>(null);
+  const [localEvents, setLocalEvents] = useState<ClientTelemetryRecord[]>(() =>
+    getLocalTelemetryEvents()
+  );
   const [streamConnected, setStreamConnected] = useState(false);
 
   useEffect(() => {
@@ -83,9 +202,12 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
         const res = await fetch('/api/telemetry/metrics');
         if (!res.ok) return;
         const data = (await res.json()) as TelemetrySnapshot;
-        if (active) setSnapshot(data);
+        if (active) setServerSnapshot(data);
       } catch {
         // Retry via SSE / fallback poll
+      }
+      if (active) {
+        setLocalEvents(getLocalTelemetryEvents());
       }
     };
 
@@ -101,7 +223,7 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
         try {
           const data = JSON.parse(event.data) as TelemetrySnapshot;
           if (active) {
-            setSnapshot(data);
+            setServerSnapshot(data);
             setStreamConnected(true);
           }
         } catch {
@@ -115,21 +237,41 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
       setStreamConnected(false);
     }
 
+    // Listen to instant BroadcastChannel & storage events from other tabs
+    let bc: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('kelsa_telemetry_bc_v1');
+        bc.onmessage = () => {
+          if (active) setLocalEvents(getLocalTelemetryEvents());
+        };
+      }
+    } catch {
+      // Ignore BroadcastChannel errors
+    }
+
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === 'kelsa_real_telemetry_events_v1' && active) {
+        setLocalEvents(getLocalTelemetryEvents());
+      }
+    };
+    window.addEventListener('storage', onStorage);
+
     const fallbackPoll = window.setInterval(() => {
       void loadInitial();
-    }, 4000);
+    }, 2000);
 
     return () => {
       active = false;
       window.clearInterval(fallbackPoll);
+      window.removeEventListener('storage', onStorage);
+      if (bc) bc.close();
       if (es) es.close();
     };
   }, []);
 
-  const maxBucketReq = Math.max(
-    1,
-    ...(snapshot?.timeline.map((b) => b.requests) || [1])
-  );
+  const snapshot = mergeServerAndLocalSnapshot(serverSnapshot, localEvents);
+  const maxBucketReq = Math.max(1, ...snapshot.timeline.map((b) => b.requests));
 
   return (
     <div className="space-y-5">
@@ -139,10 +281,10 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
               <Radio className={`w-3 h-3 ${streamConnected ? 'animate-pulse' : ''}`} />
-              {streamConnected ? 'LIVE SSE STREAM' : 'POLLING SYNC'}
+              {streamConnected ? 'LIVE SSE STREAM' : 'REAL-TIME SYNC'}
             </span>
             <span className="text-[11px] text-stone-400 font-mono">
-              Uptime: {snapshot ? formatUptime(snapshot.uptimeSec) : '—'}
+              Uptime: {formatUptime(snapshot.uptimeSec)}
             </span>
           </div>
           <h1 className="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
@@ -184,11 +326,11 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
             <Server className="w-4 h-4 text-[#2563EB]" />
           </div>
           <div className="text-2xl sm:text-3xl font-extrabold text-[#14171A] tabular-nums">
-            {snapshot?.requestsLastMinute ?? 0}
+            {snapshot.requestsLastMinute}
             <span className="text-xs font-bold text-stone-500 ml-1">req/min</span>
           </div>
           <p className="text-[11px] text-stone-500 font-medium tabular-nums">
-            {snapshot?.totalRequests ?? 0} total recorded requests & actions
+            {snapshot.totalRequests} total recorded requests & actions
           </p>
         </div>
 
@@ -198,20 +340,20 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
             <span>Error Monitoring</span>
             <AlertTriangle
               className={`w-4 h-4 ${
-                (snapshot?.failedRequests ?? 0) > 0 ? 'text-red-500' : 'text-emerald-600'
+                snapshot.failedRequests > 0 ? 'text-red-500' : 'text-emerald-600'
               }`}
             />
           </div>
           <div
             className={`text-2xl sm:text-3xl font-extrabold tabular-nums ${
-              (snapshot?.failedRequests ?? 0) > 0 ? 'text-red-600' : 'text-[#059669]'
+              snapshot.failedRequests > 0 ? 'text-red-600' : 'text-[#059669]'
             }`}
           >
-            {snapshot?.errorRatePct ?? 0}%
+            {snapshot.errorRatePct}%
             <span className="text-xs font-bold text-stone-500 ml-1.5">error rate</span>
           </div>
           <p className="text-[11px] text-stone-500 font-medium tabular-nums">
-            {snapshot?.failedRequests ?? 0} failed requests (4xx / 5xx / exceptions)
+            {snapshot.failedRequests} failed requests (4xx / 5xx / exceptions)
           </p>
         </div>
 
@@ -222,11 +364,11 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
             <Clock className="w-4 h-4 text-[#EA580C]" />
           </div>
           <div className="text-2xl sm:text-3xl font-extrabold text-[#14171A] tabular-nums">
-            {snapshot?.avgLatencyMs ?? 0}
+            {snapshot.avgLatencyMs}
             <span className="text-xs font-bold text-stone-500 ml-1">ms avg</span>
           </div>
           <p className="text-[11px] font-bold text-[#EA580C] tabular-nums">
-            P95 Latency: {snapshot?.p95LatencyMs ?? 0} ms
+            P95 Latency: {snapshot.p95LatencyMs} ms
           </p>
         </div>
 
@@ -237,7 +379,7 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
             <Users className="w-4 h-4 text-[#059669]" />
           </div>
           <div className="text-2xl sm:text-3xl font-extrabold text-[#14171A] tabular-nums">
-            {snapshot?.activeDevicesCount ?? 0}
+            {snapshot.activeDevicesCount}
             <span className="text-xs font-bold text-stone-500 ml-1.5">online</span>
           </div>
           <p className="text-[11px] text-stone-500 font-medium">
@@ -260,12 +402,12 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
               </p>
             </div>
             <span className="text-[11px] font-mono text-stone-500">
-              Updated {snapshot ? new Date(snapshot.generatedAt).toLocaleTimeString() : '—'}
+              Updated {new Date(snapshot.generatedAt).toLocaleTimeString()}
             </span>
           </div>
 
           <div className="h-44 flex items-end gap-2 pt-4 border-b border-stone-200 pb-2">
-            {(snapshot?.timeline || []).map((bucket) => {
+            {snapshot.timeline.map((bucket) => {
               const totalH = Math.max(4, Math.round((bucket.requests / maxBucketReq) * 100));
               const errRatio =
                 bucket.requests > 0 ? Math.round((bucket.errors / bucket.requests) * 100) : 0;
@@ -307,7 +449,7 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
         <div className="lg:col-span-4 bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 shadow-xs space-y-3">
           <h2 className="text-sm font-extrabold text-[#14171A]">Connected Devices</h2>
           <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-            {!snapshot || snapshot.activeDevices.length === 0 ? (
+            {snapshot.activeDevices.length === 0 ? (
               <p className="text-xs text-stone-400 py-6 text-center">
                 Waiting for device activity...
               </p>
@@ -350,7 +492,7 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
             </p>
           </div>
           <span className="text-[11px] font-mono font-bold text-stone-500">
-            Latest {snapshot?.recentLogs.length ?? 0} events
+            Latest {snapshot.recentLogs.length} events
           </span>
         </div>
 
@@ -367,10 +509,10 @@ export default function ObservabilityDashboard({ onBackToApp }: ObservabilityDas
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {!snapshot || snapshot.recentLogs.length === 0 ? (
+              {snapshot.recentLogs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-stone-400">
-                    Interact with the app (search jobs, open job details, accept a shift, post a job, or tap NFC) to see live telemetry events appear here.
+                    Interact with the app (search jobs, open job details, accept a shift, post a job, or open Telegram bot) to see live telemetry events appear here.
                   </td>
                 </tr>
               ) : (

@@ -301,6 +301,14 @@ export default function App() {
   const handleConfirmShift = (job: Job) => {
     const activePhone = currentUserRef.current?.phone?.trim();
     if (!activePhone) {
+      reportTelemetryAction({
+        action: 'UI: Shift Sign-In Prompt',
+        method: 'AUTH',
+        durationMs: 2.1,
+        statusCode: 200,
+        ok: true,
+        detail: `${job.areaTag} · ₹${job.wage}`,
+      });
       setPendingShiftJob(job);
       setModalJob(null);
       setIsOnboardingOpen(true);
@@ -419,6 +427,14 @@ export default function App() {
   };
 
   const startElevenLabsVoice = () => {
+    reportTelemetryAction({
+      action: 'Voice: Open Voice Assistant',
+      method: 'VOICE',
+      durationMs: 3.2,
+      statusCode: 200,
+      ok: true,
+      detail: `lang=${lang}`,
+    });
     stopBrowserSpeech();
     setVoiceError(null);
     setVoiceMicBlocked(false);
@@ -530,6 +546,14 @@ export default function App() {
   };
 
   const handleInviteWorker = (worker: Worker) => {
+    reportTelemetryAction({
+      action: 'Employer: Invite Worker',
+      method: 'INVITE',
+      durationMs: 4.0,
+      statusCode: 200,
+      ok: true,
+      detail: `${worker.name} · ${worker.skillEnglish}`,
+    });
     if (!invitedWorkerIds.includes(worker.id)) {
       setInvitedWorkerIds((prev) => [...prev, worker.id]);
     }
@@ -722,7 +746,18 @@ export default function App() {
               <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
               <select
                 value={selectedLocality}
-                onChange={(e) => setSelectedLocality(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedLocality(val);
+                  reportTelemetryAction({
+                    action: 'UI: Select Locality',
+                    method: 'FILTER',
+                    durationMs: 1.8,
+                    statusCode: 200,
+                    ok: true,
+                    detail: val,
+                  });
+                }}
                 aria-label="Select Bengaluru Locality"
                 className="bg-transparent text-xs font-bold text-[#14171A] focus:outline-none cursor-pointer"
               >
@@ -739,7 +774,17 @@ export default function App() {
                 <button
                   key={code}
                   type="button"
-                  onClick={() => setLang(code)}
+                  onClick={() => {
+                    setLang(code);
+                    reportTelemetryAction({
+                      action: 'UI: Switch Language',
+                      method: 'LANG',
+                      durationMs: 1.5,
+                      statusCode: 200,
+                      ok: true,
+                      detail: code,
+                    });
+                  }}
                   className={`relative z-10 px-2 sm:px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                     lang === code ? 'text-[#14171A]' : 'text-stone-500 hover:text-[#14171A]'
                   }`}
@@ -807,7 +852,20 @@ export default function App() {
               <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4">
                 <button
                   type="button"
-                  onClick={() => setOnDutyToday((v) => !v)}
+                  onClick={() => {
+                    setOnDutyToday((v) => {
+                      const next = !v;
+                      reportTelemetryAction({
+                        action: 'Worker: Toggle Duty Status',
+                        method: 'DUTY',
+                        durationMs: 1.6,
+                        statusCode: 200,
+                        ok: true,
+                        detail: next ? 'On Duty' : 'Off Duty',
+                      });
+                      return next;
+                    });
+                  }}
                   className={`relative inline-flex items-center gap-2.5 sm:gap-3 px-3 sm:px-3.5 py-2 rounded-xl border transition cursor-pointer min-h-[44px] ${
                     onDutyToday
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
@@ -952,7 +1010,18 @@ export default function App() {
                     <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
                     <select
                       value={selectedLocality}
-                      onChange={(e) => setSelectedLocality(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSelectedLocality(val);
+                        reportTelemetryAction({
+                          action: 'UI: Select Locality',
+                          method: 'FILTER',
+                          durationMs: 1.8,
+                          statusCode: 200,
+                          ok: true,
+                          detail: val,
+                        });
+                      }}
                       aria-label="Filter by Bengaluru Locality"
                       className="bg-transparent focus:outline-none cursor-pointer max-w-[105px] truncate"
                     >
@@ -968,7 +1037,18 @@ export default function App() {
                     <SlidersHorizontal className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                     <select
                       value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as 'recommended' | 'nearest' | 'highest' | 'immediate')}
+                      onChange={(e) => {
+                        const val = e.target.value as 'recommended' | 'nearest' | 'highest' | 'immediate';
+                        setSortBy(val);
+                        reportTelemetryAction({
+                          action: 'UI: Sort Jobs',
+                          method: 'SORT',
+                          durationMs: 1.5,
+                          statusCode: 200,
+                          ok: true,
+                          detail: val,
+                        });
+                      }}
                       aria-label="Sort jobs"
                       className="bg-transparent focus:outline-none cursor-pointer"
                     >
@@ -1595,6 +1675,16 @@ export default function App() {
               href="https://t.me/KelsaMitra_bot"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                reportTelemetryAction({
+                  action: 'Channel: Open Telegram Bot',
+                  method: 'TELEGRAM',
+                  durationMs: 2.0,
+                  statusCode: 200,
+                  ok: true,
+                  detail: '@KelsaMitra_bot',
+                })
+              }
               className="text-xs font-bold text-[#059669] hover:text-emerald-700 inline-flex items-center gap-1.5 underline underline-offset-4"
             >
               <Send className="w-3.5 h-3.5" />

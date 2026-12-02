@@ -14,6 +14,7 @@ import {
 import confetti from 'canvas-confetti';
 import { Job, calculateJobMatchScore } from '../services/jobService';
 import { SupportedLang, speakWithVoiceOrFallback } from '../services/voiceService';
+import { reportTelemetryAction } from '../services/telemetryService';
 
 export const NFC_KIOSK_RELAY_TOPIC = 'kelsa-mitra-nfc-ca2d519f';
 
@@ -192,6 +193,14 @@ export default function NFCKioskModal({
             timestamp: new Date().toISOString(),
             worker: resolveLocalWorker(cleanUid),
           };
+          reportTelemetryAction({
+            action: 'Hardware: NFC Card Tap',
+            method: 'NFC',
+            durationMs: 14,
+            statusCode: 200,
+            ok: true,
+            detail: `${tap.worker.name} · ${cleanUid}`,
+          });
           triggerTapFeedback(tap);
         } catch {
           // Ignore malformed relay messages

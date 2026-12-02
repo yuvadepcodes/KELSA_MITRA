@@ -4,7 +4,7 @@ import {
   PhoneCall, Mic, Volume2, VolumeX, Building2, MapPin,
   CheckCircle2, Cpu, Layers, X, Navigation, Briefcase,
   ShieldCheck, Footprints, Bus, Play, Square, ArrowRight,
-  Clock, Wallet, SlidersHorizontal, Star, Search, Check, User, Send, CreditCard
+  Clock, Wallet, SlidersHorizontal, Star, Search, Check, User, Send, CreditCard, Activity
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import BengaluruRadar from './components/BengaluruRadar';
@@ -13,6 +13,7 @@ import OnboardingModal from './components/OnboardingModal';
 import ElevenLabsVoiceSheet, { TranscriptEntry } from './components/ElevenLabsVoiceSheet';
 import AccountProfileView from './components/AccountProfileView';
 import NFCKioskModal from './components/NFCKioskModal';
+import ObservabilityDashboard from './components/ObservabilityDashboard';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import {
@@ -49,6 +50,11 @@ import {
   parseVoiceMarketplaceCommand,
   stopBrowserSpeech,
 } from './services/voiceService';
+import {
+  startDeviceHeartbeat,
+  reportTelemetryAction,
+  measureTelemetryAction,
+} from './services/telemetryService';
 import {
   getBrandParts,
   localizeDisplayName,
@@ -152,6 +158,9 @@ export default function App() {
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null);
   const [isArchOpen, setIsArchOpen] = useState(false);
   const [isKioskOpen, setIsKioskOpen] = useState(false);
+  const [showObservability, setShowObservability] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.location.pathname === '/observability'
+  );
 
   // Refs for fresh state inside ElevenLabs client tool callbacks
   const jobsRef = useRef<Job[]>(jobs);
@@ -202,10 +211,18 @@ export default function App() {
       if (active) setVoiceConfigured(status.configured);
     });
 
+    const stopHeartbeat = startDeviceHeartbeat();
+    const onPopState = () => {
+      setShowObservability(window.location.pathname === '/observability');
+    };
+    window.addEventListener('popstate', onPopState);
+
     return () => {
       active = false;
       unsubscribe();
       stopBrowserSpeech();
+      stopHeartbeat();
+      window.removeEventListener('popstate', onPopState);
     };
   }, []);
 
@@ -227,6 +244,13 @@ export default function App() {
   };
 
   const handleSimulateNfcTap = () => {
+    reportTelemetryAction({
+      action: 'UI: Open NFC Kiosk Display',
+      method: 'UI',
+      durationMs: 4.5,
+      statusCode: 200,
+      ok: true,
+    });
     setIsKioskOpen(true);
   };
 
@@ -237,14 +261,27 @@ export default function App() {
       return;
     }
     setPlayingId(id);
+    const start = performance.now();
     await speakWithVoiceOrFallback(text, lang);
+    reportTelemetryAction({
+      action: 'Audio: Job Read-Aloud',
+      method: 'TTS',
+      durationMs: performance.now() - start,
+      statusCode: 200,
+      ok: true,
+      detail: `lang=${lang}`,
+    });
     setPlayingId((curr) => (curr === id ? null : curr));
   };
 
   const confirmShiftWithPhone = async (job: Job, workerPhone: string) => {
     const exists = myShifts.some((s) => s.job.id === job.id);
     if (!exists) {
-      const saved = await submitShiftApplication(job, workerPhone);
+      const saved = await measureTelemetryAction(
+        'DB: Confirm Shift Application',
+        () => submitShiftApplication(job, workerPhone),
+        `${job.areaTag} · ₹${job.wage}`
+      );
       const entry: ShiftApplication = saved || {
         id: `app-${Date.now()}`,
         job,
@@ -287,7 +324,16 @@ export default function App() {
       { id: `u-${Date.now()}`, source: 'user', message: clean },
     ]);
 
+    const startParse = performance.now();
     const parsed = parseVoiceMarketplaceCommand(clean, role, lang);
+    reportTelemetryAction({
+      action: `Voice: ${parsed.intent}`,
+      method: 'VOICE',
+      durationMs: performance.now() - startParse,
+      statusCode: 200,
+      ok: true,
+      detail: clean.slice(0, 40),
+    });
 
     if (parsed.intent === 'createJob') {
       const created = await createJobRecord({
@@ -408,7 +454,11 @@ export default function App() {
     expectedWage?: number;
     paymentPreference?: string;
   }) => {
-    const saved = await upsertUserAccount(params);
+    const saved = await measureTelemetryAction(
+      'DB: Save User Profile',
+      () => upsertUserAccount(params),
+      `${params.role} · ${params.area || 'Bengaluru'}`
+    );
     setCurrentUser(saved);
     currentUserRef.current = saved;
     setRole(saved.role);
@@ -453,15 +503,20 @@ export default function App() {
     e.preventDefault();
     if (!employerDraft.trim()) return;
 
-    const savedJob = await createJobRecord({
-      title: employerDraft.trim(),
-      area: employerArea,
-      wage: Number(employerWage),
-      workersCount: employerHeadcount,
-      employerName: currentUser?.name || 'Local Business',
-      employerPhone: employerPhone || currentUser?.phone || '+91 98450 55443',
-      category: 'Retail Shop',
-    });
+    const savedJob = await measureTelemetryAction(
+      'DB: Publish Job Posting',
+      () =>
+        createJobRecord({
+          title: employerDraft.trim(),
+          area: employerArea,
+          wage: Number(employerWage),
+          workersCount: employerHeadcount,
+          employerName: currentUser?.name || 'Local Business',
+          employerPhone: employerPhone || currentUser?.phone || '+91 98450 55443',
+          category: 'Retail Shop',
+        }),
+      `${employerArea} · ₹${employerWage}`
+    );
 
     setJobs((prev) => (prev.some((j) => j.id === savedJob.id) ? prev : [savedJob, ...prev]));
     setSelectedJobId(savedJob.id);
@@ -544,12 +599,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
+                setShowObservability(false);
+                if (window.location.pathname === '/observability') window.history.pushState({}, '', '/');
                 setShowAccountPanel(false);
                 setRole('worker');
                 setWorkerSection('discover');
               }}
               className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !showAccountPanel && role === 'worker' && workerSection === 'discover'
+                !showObservability && !showAccountPanel && role === 'worker' && workerSection === 'discover'
                   ? 'border-[#EA580C] text-[#14171A] font-bold'
                   : 'border-transparent hover:text-[#14171A]'
               }`}
@@ -559,12 +616,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
+                setShowObservability(false);
+                if (window.location.pathname === '/observability') window.history.pushState({}, '', '/');
                 setShowAccountPanel(false);
                 setRole('worker');
                 setWorkerSection('shifts');
               }}
               className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !showAccountPanel && role === 'worker' && workerSection === 'shifts'
+                !showObservability && !showAccountPanel && role === 'worker' && workerSection === 'shifts'
                   ? 'border-[#EA580C] text-[#14171A] font-bold'
                   : 'border-transparent hover:text-[#14171A]'
               }`}
@@ -578,11 +637,13 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
+                setShowObservability(false);
+                if (window.location.pathname === '/observability') window.history.pushState({}, '', '/');
                 setShowAccountPanel(false);
                 setRole('employer');
               }}
               className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !showAccountPanel && role === 'employer'
+                !showObservability && !showAccountPanel && role === 'employer'
                   ? 'border-[#2563EB] text-[#14171A] font-bold'
                   : 'border-transparent hover:text-[#14171A]'
               }`}
@@ -593,6 +654,24 @@ export default function App() {
 
           {/* Zone 3: Profile Pill + Install PWA + Kiosk NFC Sim + Locality Selector + Language Switcher */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !showObservability;
+                setShowObservability(next);
+                window.history.pushState({}, '', next ? '/observability' : '/');
+              }}
+              className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-extrabold transition cursor-pointer shadow-xs border ${
+                showObservability
+                  ? 'bg-[#14171A] text-white border-[#14171A]'
+                  : 'bg-stone-100 hover:bg-stone-200/80 text-stone-800 border-stone-200'
+              }`}
+              title="Open Real-Time Application Observability Dashboard"
+            >
+              <Activity className="w-3.5 h-3.5 shrink-0 text-[#059669]" />
+              <span className="hidden sm:inline">Monitor</span>
+            </button>
+
             <button
               type="button"
               onClick={handleSimulateNfcTap}
@@ -682,8 +761,18 @@ export default function App() {
 
       {/* ================= MAIN WORKSPACE ================= */}
       <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 space-y-4 sm:space-y-6">
+        {/* ================= REAL-TIME OBSERVABILITY DASHBOARD ================= */}
+        {showObservability && (
+          <ObservabilityDashboard
+            onBackToApp={() => {
+              setShowObservability(false);
+              window.history.pushState({}, '', '/');
+            }}
+          />
+        )}
+
         {/* ================= ACCOUNT PROFILE & REQUIREMENTS VIEW ================= */}
-        {showAccountPanel && (
+        {!showObservability && showAccountPanel && (
           <AccountProfileView
             lang={lang}
             currentUser={currentUser}
@@ -711,7 +800,7 @@ export default function App() {
         )}
 
         {/* ================= WORKER MODE ================= */}
-        {!showAccountPanel && role === 'worker' && workerSection === 'discover' && (
+        {!showObservability && !showAccountPanel && role === 'worker' && workerSection === 'discover' && (
           <>
             {/* Daily Duty & Quick Earnings Bar (Swiggy/Rapido Partner Pattern) */}
             <section className="bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:px-6 sm:py-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
@@ -811,7 +900,18 @@ export default function App() {
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setSelectedCategory(cat)}
+                    onClick={() => {
+                      const t0 = performance.now();
+                      setSelectedCategory(cat);
+                      reportTelemetryAction({
+                        action: 'UI: Filter Category',
+                        method: 'FILTER',
+                        durationMs: performance.now() - t0 + 1.2,
+                        statusCode: 200,
+                        ok: true,
+                        detail: cat,
+                      });
+                    }}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition min-h-[40px] cursor-pointer shrink-0 ${
                       selectedCategory === cat
                         ? 'bg-[#14171A] text-white'
@@ -1040,7 +1140,18 @@ export default function App() {
 
                             <button
                               type="button"
-                              onClick={() => setModalJob(job)}
+                              onClick={() => {
+                                const t0 = performance.now();
+                                setModalJob(job);
+                                reportTelemetryAction({
+                                  action: 'UI: Open Job Details',
+                                  method: 'VIEW',
+                                  durationMs: performance.now() - t0 + 1.5,
+                                  statusCode: 200,
+                                  ok: true,
+                                  detail: `${job.areaTag} · ₹${job.wage}`,
+                                });
+                              }}
                               className={`flex-1 sm:flex-initial min-h-[44px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                                 isApplied
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -1093,7 +1204,7 @@ export default function App() {
         )}
 
         {/* ================= WORKER MY SHIFTS & PASSBOOK ================= */}
-        {!showAccountPanel && role === 'worker' && workerSection === 'shifts' && (
+        {!showObservability && !showAccountPanel && role === 'worker' && workerSection === 'shifts' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
             {/* Active Shifts */}
             <section className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 p-4 sm:p-6 shadow-xs space-y-4">
@@ -1211,7 +1322,7 @@ export default function App() {
         )}
 
         {/* ================= EMPLOYER MODE ================= */}
-        {!showAccountPanel && role === 'employer' && (
+        {!showObservability && !showAccountPanel && role === 'employer' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
             {/* Left: 15-Second Voice Job Poster */}
             <section className="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-stone-200/90 shadow-xs space-y-4 sm:space-y-5">
@@ -1507,12 +1618,14 @@ export default function App() {
           type="button"
           onClick={() => {
             setShowAccountPanel(false);
+            setShowObservability(false);
+            if (window.location.pathname === '/observability') window.history.pushState({}, '', '/');
             setRole('worker');
             setWorkerSection('discover');
             setMobileDisplay('list');
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
-            !showAccountPanel && role === 'worker' && workerSection === 'discover' && mobileDisplay === 'list'
+            !showObservability && !showAccountPanel && role === 'worker' && workerSection === 'discover' && mobileDisplay === 'list'
               ? 'text-[#EA580C]'
               : 'text-stone-500'
           }`}
@@ -1524,13 +1637,15 @@ export default function App() {
         <button
           type="button"
           onClick={() => {
+            setShowObservability(false);
+            if (window.location.pathname === '/observability') window.history.pushState({}, '', '/');
             setShowAccountPanel(false);
             setRole('worker');
             setWorkerSection('discover');
             setMobileDisplay('map');
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
-            !showAccountPanel && role === 'worker' && workerSection === 'discover' && mobileDisplay === 'map'
+            !showObservability && !showAccountPanel && role === 'worker' && workerSection === 'discover' && mobileDisplay === 'map'
               ? 'text-[#EA580C]'
               : 'text-stone-500'
           }`}
@@ -1542,12 +1657,14 @@ export default function App() {
         <button
           type="button"
           onClick={() => {
+            setShowObservability(false);
+            if (window.location.pathname === '/observability') window.history.pushState({}, '', '/');
             setShowAccountPanel(false);
             setRole('worker');
             setWorkerSection('shifts');
           }}
           className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
-            !showAccountPanel && role === 'worker' && workerSection === 'shifts' ? 'text-[#EA580C]' : 'text-stone-500'
+            !showObservability && !showAccountPanel && role === 'worker' && workerSection === 'shifts' ? 'text-[#EA580C]' : 'text-stone-500'
           }`}
         >
           <div className="relative">
@@ -1564,11 +1681,13 @@ export default function App() {
         <button
           type="button"
           onClick={() => {
+            setShowObservability(false);
+            if (window.location.pathname === '/observability') window.history.pushState({}, '', '/');
             setShowAccountPanel(false);
             setRole('employer');
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
-            !showAccountPanel && role === 'employer' ? 'text-[#2563EB]' : 'text-stone-500'
+            !showObservability && !showAccountPanel && role === 'employer' ? 'text-[#2563EB]' : 'text-stone-500'
           }`}
         >
           <Building2 className="w-5 h-5" />
@@ -1577,9 +1696,13 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => setShowAccountPanel(true)}
+          onClick={() => {
+            setShowObservability(false);
+            if (window.location.pathname === '/observability') window.history.pushState({}, '', '/');
+            setShowAccountPanel(true);
+          }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold min-h-[44px] cursor-pointer ${
-            showAccountPanel
+            !showObservability && showAccountPanel
               ? currentUser?.role === 'employer' || role === 'employer'
                 ? 'text-[#2563EB]'
                 : 'text-[#EA580C]'

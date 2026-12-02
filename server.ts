@@ -3,6 +3,12 @@ import express, { type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  telemetryMiddleware,
+  handleTelemetryEvent,
+  handleTelemetryMetrics,
+  handleTelemetryStream,
+} from './api/telemetry.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,6 +69,7 @@ async function createServer() {
   const app = express();
 
   app.use(express.json({ limit: '12mb' }));
+  app.use(telemetryMiddleware);
 
   // Health & ElevenLabs configuration check (never exposes secret values)
   app.get('/api/voice/status', (_req: Request, res: Response) => {
@@ -296,6 +303,16 @@ async function createServer() {
   app.all('/api/nfc/tap', async (req: Request, res: Response) => {
     const mod = await import('./api/nfc/tap.ts');
     await mod.default(req, res);
+  });
+
+  // Real-time Application Observability Telemetry Endpoints
+  app.post('/api/telemetry/event', handleTelemetryEvent);
+  app.get('/api/telemetry/metrics', handleTelemetryMetrics);
+  app.get('/api/telemetry/stream', handleTelemetryStream);
+
+  // Return JSON 404 for unknown API routes so error monitoring tracks real failures
+  app.all('/api/{*splat}', (req: Request, res: Response) => {
+    res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` });
   });
 
   if (!IS_PROD) {

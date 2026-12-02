@@ -90,7 +90,7 @@ public/assets/aistudio/image_7d9bd561.png
 public/assets/aistudio/image_84f74b81.png
 public/assets/aistudio/image_892ff2ef.png
 public/assets/aistudio/image_986387e2.png
-... (+45 more files)
+... (+47 more files)
 ```
 
 ## License

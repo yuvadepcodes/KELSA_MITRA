@@ -12,8 +12,8 @@ Zero-typing, voice-first hyper-local job matching platform for daily-wage worker
 
 ## Key Features & Modules
 
-- **Interactive UI Modules:** `AccountProfileView`, `BengaluruRadar`, `ElevenLabsVoiceSheet`, `IVRCallSimulatorModal`, `JobConnectModal`, `OfflineIndicator`, `OnboardingModal`, `PWAInstallButton`
-- **Backend & Webhook Endpoints:** `/api/sms/macrodroid`, `/api/telegram/setup`, `/api/telegram/webhook`, `/api/voice/status`, `/api/voice/stt`, `/api/voice/tts`
+- **Interactive UI Modules:** `AccountProfileView`, `BengaluruRadar`, `ElevenLabsVoiceSheet`, `IVRCallSimulatorModal`, `JobConnectModal`, `NFCKioskModal`, `OfflineIndicator`, `OnboardingModal`, `PWAInstallButton`
+- **Backend & Webhook Endpoints:** `/api/nfc/tap`, `/api/sms/macrodroid`, `/api/telegram/setup`, `/api/telegram/webhook`, `/api/voice/status`, `/api/voice/stt`, `/api/voice/tts`
 - **Database Schema:** PostgreSQL / Supabase schema defined in `supabase/schema.sql`.
 - **Developer Workflow Automation:** Intelligent `wHACKiest` commit hooks & GitHub Action README sync.
 
@@ -62,6 +62,7 @@ npm run dev
 .gitignore
 LICENSE
 README.md
+api/nfc/tap.ts
 api/sms/macrodroid.ts
 api/telegram/setup.ts
 api/telegram/webhook.ts
@@ -75,7 +76,12 @@ package.json
 public/apple-touch-icon.png
 public/assets/aistudio/WhatsApp_Image_2026-12-01_at_7.07.32_PM_753a6b47.jpeg
 public/assets/aistudio/WhatsApp_Image_2026-12-01_at_7.19.44_PM_ca2ced24.jpeg
+public/assets/aistudio/WhatsApp_Image_2026-12-02_at_4.07.08_AM_8dade1cd.jpeg
+public/assets/aistudio/image_171ded4a.png
 public/assets/aistudio/image_189889bb.png
+public/assets/aistudio/image_37e91a42.png
+public/assets/aistudio/image_496331fb.png
+public/assets/aistudio/image_5bbdcb29.png
 public/assets/aistudio/image_78854664.png
 public/assets/aistudio/image_7d9bd561.png
 public/assets/aistudio/image_84f74b81.png
@@ -84,13 +90,7 @@ public/assets/aistudio/image_986387e2.png
 public/assets/aistudio/image_988429ab.png
 public/assets/aistudio/image_a6a8b140.png
 public/assets/aistudio/image_ae9296eb.png
-public/assets/aistudio/image_b16d04a6.png
-public/assets/aistudio/image_bbaea9ee.png
-public/assets/aistudio/image_c5ef4112.png
-public/assets/aistudio/image_da74b3df.png
-public/assets/aistudio/image_f170b8a3.png
-public/assets/aistudio/wHACKiest___Brownie_Challenge_1_80ff2d7b.pdf
-... (+31 more files)
+... (+39 more files)
 ```
 
 ## License

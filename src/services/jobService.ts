@@ -851,3 +851,54 @@ export async function fetchWorkersFromSupabase(): Promise<Worker[]> {
   });
 }
 
+// ================= WEIGHTED JOB RECOMMENDATION ENGINE (100-POINT MODEL) =================
+export function calculateJobMatchScore(job: Job, workerSkillQuery: string = ''): number {
+  let score = 0;
+
+  // 1. Skill Match (Max 40 pts)
+  const q = workerSkillQuery.trim().toLowerCase();
+  const haystack = `${job.titleEnglish} ${job.titleKannada} ${job.category} ${job.description}`.toLowerCase();
+  if (!q || q === 'all') {
+    score += 35; // Default strong match when no specific search query
+  } else if (haystack.includes(q)) {
+    score += 40; // Exact skill match
+  } else {
+    score += 20; // Partial general match
+  }
+
+  // 2. Distance Score (Max 30 pts: <= 2km gets 30pts)
+  const dist = job.distanceKm ?? 1.5;
+  if (dist <= 2.0) {
+    score += 30;
+  } else {
+    const penalty = Math.round((dist - 2.0) * 4);
+    score += Math.max(5, 30 - penalty);
+  }
+
+  // 3. Payment Score (Max 15 pts: scaled by wage benchmark ₹800)
+  const wage = job.wage ?? 750;
+  if (wage >= 850) {
+    score += 15;
+  } else if (wage >= 650) {
+    score += 12;
+  } else {
+    score += 8;
+  }
+
+  // 4. Trust & Urgency (Max 15 pts)
+  let trustUrgencyPts = 0;
+  if (job.verifiedEmployer) {
+    trustUrgencyPts += 5;
+  }
+  if (job.urgency === 'Immediate') {
+    trustUrgencyPts += 10;
+  } else if (job.urgency === 'Tomorrow') {
+    trustUrgencyPts += 7;
+  } else {
+    trustUrgencyPts += 5;
+  }
+  score += Math.min(15, trustUrgencyPts);
+
+  return Math.min(100, Math.max(35, score));
+}
+

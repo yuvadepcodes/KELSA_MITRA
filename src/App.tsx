@@ -4,7 +4,7 @@ import {
   PhoneCall, Mic, Volume2, VolumeX, Building2, MapPin,
   CheckCircle2, Cpu, Layers, X, Navigation, Briefcase,
   ShieldCheck, Footprints, Bus, Play, Square, ArrowRight,
-  Clock, Wallet, SlidersHorizontal, Star, Search, Check, User, Send
+  Clock, Wallet, SlidersHorizontal, Star, Search, Check, User, Send, CreditCard
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import BengaluruRadar from './components/BengaluruRadar';
@@ -12,6 +12,7 @@ import JobConnectModal from './components/JobConnectModal';
 import OnboardingModal from './components/OnboardingModal';
 import ElevenLabsVoiceSheet, { TranscriptEntry } from './components/ElevenLabsVoiceSheet';
 import AccountProfileView from './components/AccountProfileView';
+import NFCKioskModal from './components/NFCKioskModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import {
@@ -26,6 +27,7 @@ import {
   fetchWorkersFromSupabase,
   submitShiftApplication,
   fetchUserShiftApplications,
+  calculateJobMatchScore,
 } from './services/jobService';
 import {
   UserAccount,
@@ -110,7 +112,7 @@ export default function App() {
   const [onDutyToday, setOnDutyToday] = useState(true);
   const [selectedLocality, setSelectedLocality] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [sortBy, setSortBy] = useState<'nearest' | 'highest' | 'immediate'>('nearest');
+  const [sortBy, setSortBy] = useState<'recommended' | 'nearest' | 'highest' | 'immediate'>('recommended');
   const [searchQuery, setSearchQuery] = useState('');
   const [radiusKm, setRadiusKm] = useState<5 | 10>(5);
   const [voiceFilter, setVoiceFilter] = useState<VoiceFilter | null>(null);
@@ -149,6 +151,7 @@ export default function App() {
   // Toast & Technical Spec Drawer
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null);
   const [isArchOpen, setIsArchOpen] = useState(false);
+  const [isKioskOpen, setIsKioskOpen] = useState(false);
 
   // Refs for fresh state inside ElevenLabs client tool callbacks
   const jobsRef = useRef<Job[]>(jobs);
@@ -221,6 +224,10 @@ export default function App() {
   const showToast = (title: string, detail: string) => {
     setToast({ title, detail });
     setTimeout(() => setToast(null), 4000);
+  };
+
+  const handleSimulateNfcTap = () => {
+    setIsKioskOpen(true);
   };
 
   const handlePlayAudio = async (id: string, text: string) => {
@@ -510,6 +517,7 @@ export default function App() {
       return withinRadius && matchesCat && matchesLoc && matchesQuery && matchesVoice;
     })
     .sort((a, b) => {
+      if (sortBy === 'recommended') return calculateJobMatchScore(b, searchQuery || selectedCategory) - calculateJobMatchScore(a, searchQuery || selectedCategory);
       if (sortBy === 'highest') return b.wage - a.wage;
       if (sortBy === 'immediate') return a.urgency === 'Immediate' ? -1 : 1;
       return a.distanceKm - b.distanceKm;
@@ -583,8 +591,18 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Profile Pill + Install PWA + Locality Selector + Language Switcher */}
+          {/* Zone 3: Profile Pill + Install PWA + Kiosk NFC Sim + Locality Selector + Language Switcher */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleSimulateNfcTap}
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] sm:text-xs font-extrabold transition cursor-pointer shadow-xs"
+              title="Open NFC Kiosk Display Mode"
+            >
+              <CreditCard className="w-3.5 h-3.5 shrink-0" />
+              <span>Kiosk</span>
+            </button>
+
             <PWAInstallButton lang={lang} />
 
             <button
@@ -850,10 +868,11 @@ export default function App() {
                     <SlidersHorizontal className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                     <select
                       value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as 'nearest' | 'highest' | 'immediate')}
+                      onChange={(e) => setSortBy(e.target.value as 'recommended' | 'nearest' | 'highest' | 'immediate')}
                       aria-label="Sort jobs"
                       className="bg-transparent focus:outline-none cursor-pointer"
                     >
+                      <option value="recommended">⚡ Smart Match</option>
                       <option value="nearest">Nearest</option>
                       <option value="highest">Top Pay</option>
                       <option value="immediate">Immediate</option>
@@ -950,16 +969,16 @@ export default function App() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="space-y-1 flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-stone-500">
-                              <span className="font-bold text-[#2563EB] inline-flex items-center gap-1 truncate max-w-[165px] sm:max-w-none">
+                              <span>
+                                {calculateJobMatchScore(job, searchQuery || selectedCategory)}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-bold text-[#2563EB] inline-flex items-center gap-1 truncate max-w-[140px] sm:max-w-none">
                                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                                 <span className="truncate">{job.employer}</span>
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{job.timeAgo}</span>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-semibold text-[#EA580C]">
-                                {job.slotsLeft} {job.slotsLeft === 1 ? 'spot' : 'spots'}
-                              </span>
                             </div>
 
                             <h3 className="text-[15px] sm:text-lg font-extrabold text-[#14171A] leading-snug">
@@ -1648,6 +1667,18 @@ export default function App() {
         onStopVoice={stopCoreVoiceCapture}
         onSendText={(text) => {
           handleVoiceCommandText(text);
+        }}
+      />
+
+      {/* NFC Hardware Kiosk Display Modal (for Phone Display + ESP32 Reader) */}
+      <NFCKioskModal
+        isOpen={isKioskOpen}
+        lang={lang}
+        jobs={jobs}
+        appliedJobIds={myShifts.map((s) => s.job.id)}
+        onClose={() => setIsKioskOpen(false)}
+        onAcceptShift={(job, workerPhone) => {
+          void confirmShiftWithPhone(job, workerPhone);
         }}
       />
 

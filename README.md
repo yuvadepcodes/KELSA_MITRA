@@ -13,7 +13,7 @@ Zero-typing, voice-first hyper-local job matching platform for daily-wage worker
 ## Key Features & Modules
 
 - **Interactive UI Modules:** `AccountProfileView`, `BengaluruRadar`, `ElevenLabsVoiceSheet`, `IVRCallSimulatorModal`, `JobConnectModal`, `NFCKioskModal`, `ObservabilityDashboard`, `OfflineIndicator`, `OnboardingModal`, `PWAInstallButton`
-- **Backend & Webhook Endpoints:** `/api/nfc/tap`, `/api/sms/macrodroid`, `/api/telegram/setup`, `/api/telegram/webhook`, `/api/telemetry`, `/api/voice/status`, `/api/voice/stt`, `/api/voice/tts`
+- **Backend & Webhook Endpoints:** `/api/nfc/tap`, `/api/sms/macrodroid`, `/api/telegram/setup`, `/api/telegram/webhook`, `/api/telemetry/event`, `/api/telemetry/metrics`, `/api/telemetry/stream`, `/api/telemetry`, `/api/voice/status`, `/api/voice/stt`, `/api/voice/tts`
 - **Database Schema:** PostgreSQL / Supabase schema defined in `supabase/schema.sql`.
 - **Developer Workflow Automation:** Intelligent `wHACKiest` commit hooks & GitHub Action README sync.
 
@@ -66,6 +66,9 @@ api/nfc/tap.ts
 api/sms/macrodroid.ts
 api/telegram/setup.ts
 api/telegram/webhook.ts
+api/telemetry/event.ts
+api/telemetry/metrics.ts
+api/telemetry/stream.ts
 api/telemetry.ts
 api/voice/status.ts
 api/voice/stt.ts
@@ -87,10 +90,7 @@ public/assets/aistudio/image_78854664.png
 public/assets/aistudio/image_7d9bd561.png
 public/assets/aistudio/image_84f74b81.png
 public/assets/aistudio/image_892ff2ef.png
-public/assets/aistudio/image_986387e2.png
-public/assets/aistudio/image_988429ab.png
-public/assets/aistudio/image_a6a8b140.png
-... (+42 more files)
+... (+45 more files)
 ```
 
 ## License

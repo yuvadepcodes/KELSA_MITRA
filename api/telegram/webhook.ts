@@ -1,5 +1,4 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { recordTelemetryEventAsync } from '../telemetry';
 
 type SupportedLang = 'kn' | 'hi' | 'en';
 
@@ -1001,9 +1000,6 @@ async function handleCreateJobFromTelegram(
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  const reqStart = performance.now();
-  const alreadyTracked = Boolean((req as { __telemetryTracked?: boolean }).__telemetryTracked);
-
   if (req.method !== 'POST') {
     res.status(200).json({ ok: true, service: 'KELSA Mitra Telegram Webhook' });
     return;
@@ -1011,18 +1007,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
   if (!token) {
-    if (!alreadyTracked) {
-      await recordTelemetryEventAsync({
-        source: 'api',
-        method: 'POST',
-        action: '/api/telegram/webhook',
-        statusCode: 503,
-        ok: false,
-        durationMs: performance.now() - reqStart,
-        deviceId: 'Telegram-Bot',
-        detail: 'TELEGRAM_BOT_TOKEN missing',
-      });
-    }
     res.status(503).json({ ok: false, error: 'TELEGRAM_BOT_TOKEN is not configured.' });
     return;
   }
@@ -1338,33 +1322,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       await handleSearchAndSendJobs(token, chatId, text, lang);
     }
 
-    if (!alreadyTracked) {
-      await recordTelemetryEventAsync({
-        source: 'api',
-        method: 'POST',
-        action: '/api/telegram/webhook',
-        statusCode: 200,
-        ok: true,
-        durationMs: performance.now() - reqStart,
-        deviceId: 'Telegram-Bot',
-        detail: `${senderName}: ${text.slice(0, 32)}`,
-      });
-    }
     res.status(200).json({ ok: true });
   } catch (err) {
     console.error('Telegram webhook error:', err);
-    if (!alreadyTracked) {
-      await recordTelemetryEventAsync({
-        source: 'api',
-        method: 'POST',
-        action: '/api/telegram/webhook',
-        statusCode: 500,
-        ok: false,
-        durationMs: performance.now() - reqStart,
-        deviceId: 'Telegram-Bot',
-        detail: err instanceof Error ? err.message : 'Webhook error',
-      });
-    }
     res.status(200).json({ ok: true });
   }
 }

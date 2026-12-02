@@ -8,7 +8,7 @@ import {
   handleTelemetryEvent,
   handleTelemetryMetrics,
   handleTelemetryStream,
-} from './api/telemetry.ts';
+} from './serverTelemetry.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

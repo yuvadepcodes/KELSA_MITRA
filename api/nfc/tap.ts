@@ -1,5 +1,4 @@
 import type { Request, Response } from 'express';
-import { recordTelemetryEventAsync } from '../telemetry';
 
 export interface NfcWorkerProfile {
   id: string;
@@ -123,20 +122,6 @@ export default async function handler(req: Request, res: Response) {
       timestamp: tapTimestamp,
       worker,
     };
-
-    const alreadyTracked = Boolean((req as unknown as { __telemetryTracked?: boolean }).__telemetryTracked);
-    if (!alreadyTracked) {
-      await recordTelemetryEventAsync({
-        source: 'hardware',
-        method: 'POST',
-        action: '/api/nfc/tap',
-        statusCode: 200,
-        ok: true,
-        durationMs: 8.5,
-        deviceId: latestTap.kioskId,
-        detail: `${worker.name} · ${cleanUid}`,
-      });
-    }
 
     return res.status(200).json({
       success: true,

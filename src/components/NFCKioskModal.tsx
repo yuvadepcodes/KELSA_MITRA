@@ -2,17 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CheckCircle2,
+  Clock,
   CreditCard,
   MapPin,
   PhoneCall,
   Radio,
   ShieldCheck,
+  Sparkles,
   Star,
   Volume2,
   X,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { Job, calculateJobMatchScore } from '../services/jobService';
+import { Job } from '../services/jobService';
 import { SupportedLang, speakWithVoiceOrFallback } from '../services/voiceService';
 import { reportTelemetryAction } from '../services/telemetryService';
 
@@ -39,24 +41,24 @@ interface KioskTapData {
 
 const LOCAL_UID_MAP: Record<string, KioskWorker> = {
   '74:EF:FE:06': {
-    id: 'w1',
-    name: 'Ramesh Kumar',
-    nameKannada: 'ರಮೇಶ್ ಕುಮಾರ್',
-    skill: 'Mason & Plastering',
-    skillKannada: 'ಗೌಂಡಿ ಮತ್ತು ಕಟ್ಟಡ ಕೆಲಸ',
-    phone: '+91 94480 11223',
+    id: 'w-sudeep',
+    name: 'SUDEEP',
+    nameKannada: 'ಸುದೀಪ್',
+    skill: 'Multi-Trade Shift Worker',
+    skillKannada: 'ಬಹು-ಕೌಶಲ್ಯ ದಿನಗೂಲಿ ಕೆಲಸಗಾರ',
+    phone: '+91 98456 12390',
     rating: 4.9,
-    gigsCompleted: 142,
+    gigsCompleted: 18,
   },
   '04:A2:3B:C2': {
-    id: 'w1',
-    name: 'Ramesh Kumar',
-    nameKannada: 'ರಮೇಶ್ ಕುಮಾರ್',
-    skill: 'Mason & Plastering',
-    skillKannada: 'ಗೌಂಡಿ ಮತ್ತು ಕಟ್ಟಡ ಕೆಲಸ',
-    phone: '+91 94480 11223',
+    id: 'w-sudeep',
+    name: 'SUDEEP',
+    nameKannada: 'ಸುದೀಪ್',
+    skill: 'Multi-Trade Shift Worker',
+    skillKannada: 'ಬಹು-ಕೌಶಲ್ಯ ದಿನಗೂಲಿ ಕೆಲಸಗಾರ',
+    phone: '+91 98456 12390',
     rating: 4.9,
-    gigsCompleted: 142,
+    gigsCompleted: 18,
   },
   'DE:4F:88:12': {
     id: 'w2',
@@ -112,6 +114,7 @@ interface NFCKioskModalProps {
   jobs: Job[];
   appliedJobIds: string[];
   onClose: () => void;
+  onChangeLang?: (lang: SupportedLang) => void;
   onAcceptShift: (job: Job, workerPhone: string) => void;
 }
 
@@ -121,12 +124,14 @@ export default function NFCKioskModal({
   jobs,
   appliedJobIds,
   onClose,
+  onChangeLang,
   onAcceptShift,
 }: NFCKioskModalProps) {
   const [activeTap, setActiveTap] = useState<KioskTapData | null>(null);
   const [simulating, setSimulating] = useState(false);
   const lastTapIdRef = useRef<string | null>(null);
   const mountTimeSecRef = useRef<number>(Math.floor(Date.now() / 1000));
+  const secretTapTimesRef = useRef<number[]>([]);
 
   const triggerTapFeedback = (tap: KioskTapData) => {
     if (lastTapIdRef.current === tap.tapId) return;
@@ -136,10 +141,10 @@ export default function NFCKioskModal({
 
     const greeting =
       lang === 'kn'
-        ? `ನಮಸ್ಕಾರ ${tap.worker.nameKannada}. ನಿಮ್ಮ ಹತ್ತಿರದ ಪ್ರಮುಖ ಕೆಲಸಗಳು ಪರದೆಯ ಮೇಲೆ ಇವೆ.`
+        ? `ನಮಸ್ಕಾರ ${tap.worker.nameKannada}. ಬೆಂಗಳೂರಿನ ಎಲ್ಲಾ ಲಭ್ಯವಿರುವ ಕೆಲಸಗಳು ಪರದೆಯ ಮೇಲೆ ಇವೆ.`
         : lang === 'hi'
-        ? `नमस्ते ${tap.worker.name}। आपके पास के बेहतरीन काम स्क्रीन पर हैं।`
-        : `Namaskara ${tap.worker.name}. Your top matched shifts nearby are ready on screen.`;
+        ? `नमस्ते ${tap.worker.name}। सभी उपलब्ध काम स्क्रीन पर हैं।`
+        : `Namaskara ${tap.worker.name}. All available Bengaluru shifts are ready on screen.`;
     void speakWithVoiceOrFallback(greeting, lang);
   };
 
@@ -147,7 +152,6 @@ export default function NFCKioskModal({
     if (!isOpen) return;
     mountTimeSecRef.current = Math.floor(Date.now() / 1000) - 2;
 
-    // 1. Poll local/Vercel API /api/nfc/tap
     const pollInterval = window.setInterval(async () => {
       try {
         const res = await fetch('/api/nfc/tap');
@@ -161,7 +165,6 @@ export default function NFCKioskModal({
       }
     }, 1500);
 
-    // 2. Listen to public ntfy SSE relay so ESP32 works directly with AI Studio preview too
     let eventSource: EventSource | null = null;
     try {
       eventSource = new EventSource(`https://ntfy.sh/${NFC_KIOSK_RELAY_TOPIC}/sse`);
@@ -217,6 +220,7 @@ export default function NFCKioskModal({
   }, [isOpen, lang]);
 
   const handleSimulateTap = async (uid: string = '74:EF:FE:06') => {
+    if (simulating) return;
     setSimulating(true);
     try {
       const res = await fetch('/api/nfc/tap', {
@@ -244,224 +248,283 @@ export default function NFCKioskModal({
     });
   };
 
-  if (!isOpen) return null;
+  // Secret 3-tap trigger on the bouncing NFC SVG icon (no visible Simulate button)
+  const handleHiddenIconTap = () => {
+    const now = Date.now();
+    const recent = secretTapTimesRef.current.filter((t) => now - t <= 2200);
+    recent.push(now);
+    secretTapTimesRef.current = recent;
+    if (recent.length >= 3) {
+      secretTapTimesRef.current = [];
+      void handleSimulateTap('74:EF:FE:06');
+    }
+  };
 
-  const recommendedJobs = activeTap
-    ? [...jobs]
-        .sort(
-          (a, b) =>
-            calculateJobMatchScore(b, activeTap.worker.skill) -
-            calculateJobMatchScore(a, activeTap.worker.skill)
-        )
-        .slice(0, 3)
-    : [];
+  if (!isOpen) return null;
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-5">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          className="bg-[#FAF8F5] w-full max-w-lg rounded-3xl shadow-2xl border border-stone-200 overflow-hidden max-h-[92vh] flex flex-col"
-        >
-          {/* Kiosk Header */}
-          <div className="bg-[#14171A] text-white px-5 py-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-500 text-[#14171A] flex items-center justify-center shrink-0">
-                <CreditCard className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-sm sm:text-base font-extrabold leading-tight">
-                  {lang === 'kn'
-                    ? 'ಕೆಲಸ ಮಿತ್ರ NFC ಕಿಯೋಸ್ಕ್'
-                    : lang === 'hi'
-                    ? 'केल्सा मित्र NFC कियोस्क'
-                    : 'KELSA Mitra NFC Kiosk'}
-                </h2>
-                <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5 mt-0.5">
-                  <Radio className="w-3 h-3 animate-pulse" />
-                  <span>Live Reader Ready · No Phone Needed</span>
-                </p>
-              </div>
+      <div className="fixed inset-0 z-50 w-screen h-screen bg-[#FAF8F5] flex flex-col overflow-hidden select-none">
+        {/* Standalone Hardware Kiosk Terminal Header */}
+        <header className="bg-[#14171A] text-white px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 border-b border-stone-800 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-500 text-[#14171A] flex items-center justify-center shrink-0">
+              <CreditCard className="w-5 h-5" />
             </div>
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-extrabold leading-tight truncate">
+                {lang === 'kn'
+                  ? 'ಕೆಲಸ ಮಿತ್ರ NFC ಕಿಯೋಸ್ಕ್ ಟರ್ಮಿನಲ್'
+                  : lang === 'hi'
+                  ? 'केल्सा मित्र NFC कियोस्क टर्मिनल'
+                  : 'KELSA Mitra NFC Kiosk Terminal'}
+              </h2>
+              <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5 mt-0.5 whitespace-nowrap">
+                <Radio className="w-3 h-3 animate-pulse shrink-0" />
+                <span>PN532 Hardware Reader Live · Majestic Tea Stall #1</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {onChangeLang && (
+              <div className="flex items-center bg-stone-800 rounded-xl p-0.5 border border-stone-700">
+                {(['kn', 'hi', 'en'] as SupportedLang[]).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => onChangeLang(l)}
+                    className={`min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                      lang === l
+                        ? 'bg-amber-500 text-[#14171A]'
+                        : 'text-stone-300 hover:text-white'
+                    }`}
+                  >
+                    {l === 'kn' ? 'ಕನ್ನಡ' : l === 'hi' ? 'हिंदी' : 'EN'}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close Kiosk"
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+              aria-label="Exit Kiosk"
+              className="min-h-[40px] min-w-[40px] p-2 rounded-xl bg-white/10 hover:bg-white/20 text-stone-300 hover:text-white flex items-center justify-center transition cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
+        </header>
 
-          {/* Kiosk Body */}
-          <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        {/* Landscape-First Split Terminal Body */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 p-3 sm:p-4 overflow-y-auto md:overflow-hidden">
+          {/* Left Panel: Reader / Worker Smartcard + Local Ad */}
+          <aside className="md:col-span-5 flex flex-col gap-3 min-h-0 md:overflow-y-auto">
             {!activeTap ? (
-              <div className="bg-white rounded-2xl border-2 border-dashed border-amber-300 p-6 sm:p-8 text-center space-y-4">
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-[#EA580C]">
+              <div className="bg-white rounded-2xl border-2 border-dashed border-amber-300 p-5 sm:p-6 text-center flex flex-col items-center justify-center gap-3 flex-1">
+                <button
+                  type="button"
+                  onClick={handleHiddenIconTap}
+                  aria-label="NFC Card Reader Area"
+                  className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-[#EA580C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                >
                   <CreditCard className="w-8 h-8 animate-bounce" />
-                </div>
-                <div className="space-y-1.5">
-                  <h3 className="text-lg font-extrabold text-[#14171A]">
+                </button>
+                <div className="space-y-1">
+                  <h3 className="text-base sm:text-lg font-extrabold text-[#14171A]">
                     {lang === 'kn'
-                      ? 'ನಿಮ್ಮ NFC ಕಾರ್ಡ್ ಅಥವಾ ಕೀ-ಫಾಬ್ ಟ್ಯಾಪ್ ಮಾಡಿ'
+                      ? 'ನಿಮ್ಮ NFC ಕಾರ್ಡ್ ಟ್ಯಾಪ್ ಮಾಡಿ'
                       : lang === 'hi'
-                      ? 'अपना NFC कार्ड या की-फॉब टैप करें'
-                      : 'Tap Your NFC Card or Keyfob'}
+                      ? 'अपना NFC कार्ड टैप करें'
+                      : 'Tap Your NFC Smartcard'}
                   </h3>
-                  <p className="text-xs text-stone-500 max-w-sm mx-auto leading-relaxed">
-                    Hold your smartcard or blue keyfob over the red PN532 reader to view matched daily jobs and accept with one tap.
+                  <p className="text-xs text-stone-500 max-w-xs mx-auto leading-relaxed">
+                    {lang === 'kn'
+                      ? 'ಕಾರ್ಡ್ ಅಥವಾ ಕೀ-ಫಾಬ್ ಅನ್ನು ಕೆಂಪು PN532 ರೀಡರ್ ಮೇಲೆ ಹಿಡಿದು 1-ಟ್ಯಾಪ್ ಮೂಲಕ ಕೆಲಸ ಪಡೆಯಿರಿ.'
+                      : lang === 'hi'
+                      ? 'अपना कार्ड लाल PN532 रीडर पर रखें और तुरंत शिफ्ट बुक करें।'
+                      : 'Hold your worker smartcard or keyfob over the PN532 reader to sign in and accept any open shift.'}
                   </p>
-                </div>
-
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    disabled={simulating}
-                    onClick={() => handleSimulateTap('74:EF:FE:06')}
-                    className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A] text-xs font-extrabold transition cursor-pointer"
-                  >
-                    Simulate Tap (74:EF:FE:06)
-                  </button>
                 </div>
               </div>
             ) : (
-              <>
-                {/* Identified Worker Card */}
-                <div className="bg-white rounded-2xl border border-emerald-200 p-4 shadow-xs space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        NFC Verified · {activeTap.uid}
-                      </span>
-                      <h3 className="text-lg font-extrabold text-[#14171A] leading-tight">
-                        {lang === 'kn' ? activeTap.worker.nameKannada : activeTap.worker.name}
-                      </h3>
-                      <p className="text-xs font-semibold text-stone-600">
-                        {lang === 'kn' ? activeTap.worker.skillKannada : activeTap.worker.skill}
-                      </p>
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-3 shadow-xs"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>NFC Verified · {activeTap.uid}</span>
                     </div>
-                    <div className="text-right text-xs">
-                      <div className="inline-flex items-center gap-1 font-extrabold text-[#14171A]">
-                        <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                        {activeTap.worker.rating}
-                      </div>
-                      <p className="text-[11px] text-stone-500 mt-0.5">
-                        {activeTap.worker.gigsCompleted} shifts
-                      </p>
-                    </div>
+                    <h3 className="text-xl font-extrabold text-[#14171A] tracking-tight leading-tight truncate">
+                      {lang === 'kn' ? activeTap.worker.nameKannada : activeTap.worker.name}
+                    </h3>
+                    <p className="text-xs font-semibold text-stone-600 tabular-nums">
+                      {activeTap.worker.phone} · {activeTap.worker.skill}
+                    </p>
                   </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-[11px] text-stone-500">
-                    <span>{activeTap.kioskId}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTap(null);
-                        lastTapIdRef.current = null;
-                      }}
-                      className="font-bold text-[#EA580C] hover:underline cursor-pointer"
-                    >
-                      Wait for Next Worker
-                    </button>
+                  <div className="text-right shrink-0">
+                    <div className="inline-flex items-center gap-1 text-sm font-extrabold text-[#14171A] tabular-nums">
+                      <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                      <span>{activeTap.worker.rating}</span>
+                    </div>
+                    <p className="text-[11px] text-stone-500 tabular-nums mt-0.5">
+                      {activeTap.worker.gigsCompleted} shifts
+                    </p>
                   </div>
                 </div>
 
-                {/* Top 3 Weighted Matched Jobs */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
-                      Top Recommended Shifts
-                    </h4>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void speakWithVoiceOrFallback(
-                          recommendedJobs
-                            .map((j, i) => `${i + 1}. ${j.titleEnglish}, ${j.wage} rupees at ${j.areaTag}`)
-                            .join('. '),
-                          lang
-                        )
-                      }
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline cursor-pointer"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                      Read Aloud
-                    </button>
-                  </div>
-
-                  {recommendedJobs.map((job) => {
-                    const score = calculateJobMatchScore(job, activeTap.worker.skill);
-                    const isAccepted = appliedJobIds.includes(job.id);
-                    const title =
-                      lang === 'kn'
-                        ? job.titleKannada
-                        : lang === 'hi'
-                        ? job.titleHindi
-                        : job.titleEnglish;
-
-                    return (
-                      <div
-                        key={job.id}
-                        className="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-2.5 shadow-xs"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
-                              <span>{score}</span>
-                              <span>·</span>
-                              <span className="font-bold text-[#2563EB] inline-flex items-center gap-1 truncate">
-                                <ShieldCheck className="w-3 h-3 shrink-0" />
-                                {job.employer}
-                              </span>
-                            </div>
-                            <p className="text-sm font-extrabold text-[#14171A] mt-0.5 leading-snug">
-                              {title}
-                            </p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <div className="text-base font-extrabold text-[#059669] tabular-nums">
-                              ₹{job.wage}
-                            </div>
-                            <span className="text-[10px] text-stone-500">{job.paymentMode}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
-                          <span className="text-[11px] font-semibold text-stone-600 inline-flex items-center gap-1">
-                            <MapPin className="w-3 h-3 text-[#EA580C]" />
-                            {job.distanceKm} km · {job.areaTag}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={isAccepted}
-                            onClick={() => onAcceptShift(job, activeTap.worker.phone)}
-                            className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                              isAccepted
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                                : 'bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A]'
-                            }`}
-                          >
-                            <PhoneCall className="w-3.5 h-3.5" />
-                            <span>
-                              {isAccepted
-                                ? 'Shift Confirmed'
-                                : lang === 'kn'
-                                ? 'ಶಿಫ್ಟ್ ಒಪ್ಪಿಕೊಳ್ಳಿ'
-                                : '1-Tap Accept'}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-stone-100 text-xs">
+                  <span className="text-stone-500 truncate">{activeTap.kioskId}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTap(null);
+                      lastTapIdRef.current = null;
+                    }}
+                    className="min-h-[40px] px-3 rounded-xl font-bold text-[#EA580C] hover:bg-amber-50 transition cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Wait for Next Worker
+                  </button>
                 </div>
-              </>
+              </motion.div>
             )}
-          </div>
-        </motion.div>
+
+            {/* Local Street Kiosk Partner & Notice Ad Card */}
+            <div className="bg-[#14171A] text-white rounded-2xl p-4 border border-stone-800 space-y-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Namma Bengaluru Kiosk Partner</span>
+                </span>
+                <span className="text-stone-400 tabular-nums">0% Commission</span>
+              </div>
+              <p className="text-sm font-extrabold leading-snug">
+                {lang === 'kn'
+                  ? 'ಪ್ರತಿದಿನ ಸಂಜೆ ನೇರ ಯುಪಿಐ ಅಥವಾ ನಗದು ಸಂಬಳ — ಯಾವುದೇ ಮಧ್ಯವರ್ತಿ ಶುಲ್ಕವಿಲ್ಲ!'
+                  : lang === 'hi'
+                  ? 'हर शाम सीधे UPI या नकद भुगतान — कोई बिचौलिया शुल्क नहीं!'
+                  : 'Same-Day Evening UPI & Cash Wages — Direct Owner Connect'}
+              </p>
+              <p className="text-[11px] text-stone-400 leading-relaxed">
+                Free Kiosk access at Majestic, Chickpet & Yeshwanthpur tea stalls · Helpline 1800-KELSA
+              </p>
+            </div>
+          </aside>
+
+          {/* Right Panel: ALL Available Work (Unfiltered, Full List) */}
+          <section className="md:col-span-7 flex flex-col min-h-0 bg-white rounded-2xl border border-stone-200 p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-100 shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-extrabold text-[#14171A] truncate">
+                  {lang === 'kn'
+                    ? `ಲಭ್ಯವಿರುವ ಎಲ್ಲಾ ಕೆಲಸಗಳು (${jobs.length})`
+                    : lang === 'hi'
+                    ? `सभी उपलब्ध काम (${jobs.length})`
+                    : `All Available Work (${jobs.length})`}
+                </h3>
+                <p className="text-[11px] text-stone-500">
+                  {activeTap
+                    ? `Showing all ${jobs.length} active Bengaluru shifts for ${activeTap.worker.name}`
+                    : `Tap your NFC card on the reader to unlock 1-Tap Shift Accept`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  void speakWithVoiceOrFallback(
+                    jobs
+                      .map((j, i) => `${i + 1}. ${j.titleEnglish}, ${j.wage} rupees at ${j.areaTag}`)
+                      .join('. '),
+                    lang
+                  )
+                }
+                className="min-h-[40px] px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2563EB] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                <span>Read Aloud</span>
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-stone-100 pt-1 pr-1">
+              {jobs.map((job) => {
+                const isAccepted = appliedJobIds.includes(job.id);
+                const title =
+                  lang === 'kn'
+                    ? job.titleKannada
+                    : lang === 'hi'
+                    ? job.titleHindi
+                    : job.titleEnglish;
+
+                return (
+                  <div
+                    key={job.id}
+                    className="py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1.5 text-[11px] text-stone-500 truncate">
+                        <span className="font-bold text-[#2563EB] inline-flex items-center gap-1 shrink-0">
+                          <ShieldCheck className="w-3 h-3" />
+                          <span>{job.employer}</span>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <MapPin className="w-3 h-3 text-[#EA580C]" />
+                          <span>{job.areaTag} ({job.distanceKm} km)</span>
+                        </span>
+                        <span aria-hidden="true" className="hidden sm:inline">·</span>
+                        <span className="hidden sm:inline-flex items-center gap-1 shrink-0">
+                          <Clock className="w-3 h-3 text-stone-400" />
+                          <span>{job.shiftTime}</span>
+                        </span>
+                      </div>
+                      <p className="text-sm font-extrabold text-[#14171A] leading-snug truncate">
+                        {title}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right">
+                        <div className="text-sm sm:text-base font-extrabold text-[#059669] tabular-nums">
+                          ₹{job.wage}
+                        </div>
+                        <div className="text-[10px] text-stone-500 whitespace-nowrap">
+                          {job.paymentMode}
+                        </div>
+                      </div>
+
+                      {activeTap && (
+                        <button
+                          type="button"
+                          disabled={isAccepted}
+                          onClick={() => onAcceptShift(job, activeTap.worker.phone)}
+                          className={`min-h-[44px] px-3.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                            isAccepted
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                              : 'bg-[#F59E0B] hover:bg-[#EA580C] hover:text-white text-[#14171A]'
+                          }`}
+                        >
+                          <PhoneCall className="w-3.5 h-3.5" />
+                          <span>
+                            {isAccepted
+                              ? 'Confirmed'
+                              : lang === 'kn'
+                              ? 'ಒಪ್ಪಿಕೊಳ್ಳಿ'
+                              : '1-Tap Accept'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
       </div>
     </AnimatePresence>
   );

@@ -157,7 +157,9 @@ export default function App() {
   // Toast & Technical Spec Drawer
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null);
   const [isArchOpen, setIsArchOpen] = useState(false);
-  const [isKioskOpen, setIsKioskOpen] = useState(false);
+  const [isKioskOpen, setIsKioskOpen] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.location.pathname === '/kiosk'
+  );
   const [showObservability, setShowObservability] = useState<boolean>(
     () => typeof window !== 'undefined' && window.location.pathname === '/observability'
   );
@@ -214,6 +216,7 @@ export default function App() {
     const stopHeartbeat = startDeviceHeartbeat();
     const onPopState = () => {
       setShowObservability(window.location.pathname === '/observability');
+      setIsKioskOpen(window.location.pathname === '/kiosk');
     };
     window.addEventListener('popstate', onPopState);
 
@@ -252,6 +255,7 @@ export default function App() {
       ok: true,
     });
     setIsKioskOpen(true);
+    window.history.pushState({}, '', '/kiosk');
   };
 
   const handlePlayAudio = async (id: string, text: string) => {
@@ -1883,13 +1887,19 @@ export default function App() {
         }}
       />
 
-      {/* NFC Hardware Kiosk Display Modal (for Phone Display + ESP32 Reader) */}
+      {/* NFC Hardware Kiosk Display (Standalone Landscape Phone + ESP32 Reader) */}
       <NFCKioskModal
         isOpen={isKioskOpen}
         lang={lang}
         jobs={jobs}
         appliedJobIds={myShifts.map((s) => s.job.id)}
-        onClose={() => setIsKioskOpen(false)}
+        onClose={() => {
+          setIsKioskOpen(false);
+          if (window.location.pathname === '/kiosk') {
+            window.history.pushState({}, '', '/');
+          }
+        }}
+        onChangeLang={setLang}
         onAcceptShift={(job, workerPhone) => {
           void confirmShiftWithPhone(job, workerPhone);
         }}
